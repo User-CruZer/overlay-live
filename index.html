@@ -24,20 +24,20 @@
 */
 :root {
   /* Yinlin palette, flattened: wine-black card, crimson, electro violet, paper white */
-  --card: #170b14;
-  --card-2: #1f0f1b;
-  --rule: rgba(255, 236, 244, .14);
-  --ink: #fbf4f7;
-  --ink-dim: #d6c6d4;
-  --accent: #e3405f;
-  --accent-2: #a978ff;
-  --shadow-ink: #0a0509;
-  --trace: rgba(169, 120, 255, .52);
-  --spark: #efe4ff;
+  --card: #080808;
+  --card-2: #101010;
+  --rule: rgba(201, 172, 103, .22);
+  --ink: #e1e1e1;
+  --ink-dim: #a29d91;
+  --accent: #c9ac67;
+  --accent-2: #e8d6a6;
+  --shadow-ink: #000;
+  --trace: rgba(201, 172, 103, .42);
+  --spark: #fff6dc;
   --ink-strong: #fff;        /* names, numbers */
-  --on-accent: #fff;         /* text sitting on a crimson/violet fill */
-  --backdrop: #0f080d;
-  --box: rgba(255, 240, 248, .04);
+  --on-accent: #0a0a0a;         /* text sitting on a crimson/violet fill */
+  --backdrop: #000;
+  --box: rgba(201, 172, 103, .045);
   --shape: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
   --display: "BannerDisplay", "Michroma", "Segoe UI", system-ui, sans-serif;
   --body: "BannerBody", "Rajdhani", "Arial Narrow", system-ui, sans-serif;
@@ -116,7 +116,7 @@ body.backdrop::before {
 .justdone {
   position: absolute; left: 0; right: 0; top: 9px; bottom: 0; z-index: 2;
   display: flex; align-items: center; gap: 14px; min-width: 0; white-space: nowrap; overflow: hidden;
-  background: var(--card);
+  background: linear-gradient(90deg, #15110a, #17130b 85%, rgba(23, 19, 11, 0));
   font: 700 36px/1 var(--body); color: var(--ink-strong); letter-spacing: .03em;
   opacity: 0; transform: translateX(-14px); pointer-events: none;
   transition: opacity .35s ease, transform .35s ease;
@@ -125,7 +125,7 @@ body.backdrop::before {
 .justdone i {
   flex: none; font: 700 15px/1 var(--body); font-style: normal; letter-spacing: .16em; text-transform: uppercase;
   color: var(--on-accent); background: var(--accent-2); padding: 6px 9px 5px;
-  box-shadow: 0 0 14px rgba(169, 120, 255, .55);
+  box-shadow: 0 0 14px rgba(201, 172, 103, .5);
 }
 .justdone b::before { content: "\2713"; color: var(--accent); margin-right: 10px; }
 .justdone em { font-style: normal; font-weight: 600; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
@@ -146,9 +146,9 @@ body.backdrop::before {
 }
 .circuit .node { fill: var(--card); stroke: var(--accent-2); stroke-width: 1.5; transition: fill .4s ease; }
 .circuit .node.hot { fill: var(--spark); }
-.circuit.lit .trace { stroke: rgba(225, 205, 255, .95); transition: none; }
+.circuit.lit .trace { stroke: rgba(255, 240, 200, .95); transition: none; }
 /* a busy queue keeps the circuit a little brighter */
-.circuit.busy .trace { stroke: rgba(185, 140, 255, .7); }
+.circuit.busy .trace { stroke: rgba(214, 186, 120, .7); }
 .circuit.lit .trace { filter: drop-shadow(0 0 4px var(--accent-2)); }
 /* retired decorations from earlier versions */
 .frame, .corner, .sweep, .motes, .rings, .wave { display: none; }
@@ -284,7 +284,7 @@ body.backdrop::before {
 .rk.vip {
   color: #fff; border-color: transparent;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 10px rgba(169, 120, 255, .45);
+  box-shadow: 0 0 10px rgba(201, 172, 103, .45);
 }
 .rk.vip::before { content: "\2605"; font-size: .9em; }
 .track .rk { font-size: 19px; padding: 6px 9px 5px; margin-right: 12px; align-self: center; }
@@ -307,6 +307,97 @@ body.backdrop::before {
   color: var(--on-accent); background: var(--accent-2); padding: 4px 7px 3px;
 }
 
+/* ---------- Official-site look: black panels, gold hairlines, gold "active tab" swoosh ---------- */
+.panel {
+  /* black at the top fading to a warm gold glow at the bottom */
+  background: var(--grain), linear-gradient(180deg, #0a0a0a 0%, #0b0a07 40%, #1a150b 75%, #2e2512 100%);
+  box-shadow: inset 0 0 0 1px rgba(201, 172, 103, .5);
+}
+.banner::before { display: none; }                       /* no offset shadow: flat like the site */
+.banner::after { width: 3px; background: var(--accent); box-shadow: 0 0 10px rgba(201, 172, 103, .45); }
+/* the badge reads like the site's active menu tab: gold text over a glowing gold underline */
+.pill {
+  font: 700 24px/1.05 var(--body); letter-spacing: .14em;
+  color: var(--accent); background: radial-gradient(70% 100% at 50% 100%, rgba(201, 172, 103, .26), transparent 72%);
+  box-shadow: none; padding: 8px 18px 10px 14px;
+  border-bottom: 2px solid var(--accent);
+}
+.pill::before {
+  /* the underline runs in from the left and fades, like the swoosh under HOME */
+  content: ""; position: absolute; right: 100%; bottom: -2px; width: 22px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.pill::after {
+  /* thin slanted sides of the tab */
+  content: ""; position: absolute; inset: 0 0 -2px 0; pointer-events: none;
+  border-left: 1px solid rgba(201, 172, 103, .55); border-right: 1px solid rgba(201, 172, 103, .55);
+  -webkit-mask: linear-gradient(0deg, #000, transparent 85%); mask: linear-gradient(0deg, #000, transparent 85%);
+}
+.dot { width: 7px; height: 7px; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 8px var(--accent); }
+.total span { color: var(--accent); }
+.sub.note .sk { text-decoration-color: var(--accent); }
+.track b::before { color: var(--accent); }
+.track span::after { color: rgba(201, 172, 103, .6); }
+/* queue box framed like the site's patch-notes card: thin gold border */
+.qbox { border: 1px solid rgba(201, 172, 103, .55); border-left: 3px solid var(--accent); background: rgba(201, 172, 103, .035); }
+.qbox h3 { color: #fff; }
+.qbox h3 span { color: var(--accent); }
+.qbox li .qn { color: var(--accent); }
+.qbox li .po { color: #0a0a0a; background: var(--accent); }
+.qfoot .freetag { color: #0a0a0a; background: #e1e1e1; }
+.rk.vip { color: #0a0a0a; background: linear-gradient(90deg, #b8964f, #ead9ab); box-shadow: 0 0 10px rgba(201, 172, 103, .45); }
+.justdone i { color: #0a0a0a; background: var(--accent); }
+body.backdrop { background: var(--grain), linear-gradient(180deg, #000 0%, #0b0905 35%, #2a2210 75%, #4a3b1b 100%); }
+body.backdrop::before {
+  background:
+    linear-gradient(90deg, transparent, var(--accent) 20%, var(--accent) 80%, transparent) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgba(201, 172, 103, .35) 30%, rgba(201, 172, 103, .35) 70%, transparent) 0 4px / 100% 1px no-repeat;
+}
+
+/* ---------- Glitch reveal (like the site's logo loading in) ---------- */
+.glitch { animation: glitch-in .6s linear both; }
+@keyframes glitch-in {
+  0%   { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateX(-7px); text-shadow: -3px 0 rgba(111, 230, 216, .75), 3px 0 rgba(201, 172, 103, .85); }
+  12%  { opacity: 1; clip-path: inset(8% 0 62% 0); transform: translateX(6px); }
+  24%  { clip-path: inset(58% 0 6% 0); transform: translateX(-5px); }
+  36%  { clip-path: inset(22% 0 38% 0); transform: translateX(4px); }
+  48%  { clip-path: inset(0 0 0 0); transform: translateX(-3px); text-shadow: -2px 0 rgba(111, 230, 216, .6), 2px 0 rgba(201, 172, 103, .7); }
+  60%  { clip-path: inset(40% 0 30% 0); transform: translateX(2px); }
+  72%  { clip-path: inset(0 0 0 0); transform: translateX(-1px); text-shadow: -1px 0 rgba(111, 230, 216, .4), 1px 0 rgba(201, 172, 103, .5); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); transform: none; text-shadow: none; }
+}
+
+/* ---------- Section labels, styled like the site's menu ---------- */
+.lbl {
+  font: 700 13px/1 var(--body); letter-spacing: .24em; text-transform: uppercase; white-space: nowrap;
+  color: rgba(225, 225, 225, .72); transition: color .5s ease, text-shadow .5s ease;
+}
+.lbl.on { color: var(--accent); text-shadow: 0 0 10px rgba(201, 172, 103, .55); }
+.info .lbl.pulls { position: absolute; left: 26px; top: 14px; z-index: 2; }
+/* "LATEST DONE" sits on the line above the ticker, like a legend */
+.tickrow .lbl.legend { position: absolute; left: 0; top: -7px; z-index: 3; }
+/* the line above the ticker starts after the LATEST DONE label, so the label needs no background patch */
+.tickrow { border-top: 0 !important; }
+.tickrow::before { content: ""; position: absolute; left: 132px; right: 0; top: 0; height: 1px; background: var(--rule); }
+.qbox h3 .lbl { font: inherit; letter-spacing: inherit; }
+.qbox h3 .lbl:not(.on) { color: #fff; }
+/* the gold swoosh under the active label: glowing line with a tail that fades in from the left */
+.swoosh {
+  position: absolute; z-index: 4; height: 2px; pointer-events: none; left: 0; top: 0; width: 0; opacity: 0;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent), 0 0 16px rgba(201, 172, 103, .5);
+  transition: left .7s cubic-bezier(.65, 0, .25, 1), top .7s cubic-bezier(.65, 0, .25, 1), width .7s cubic-bezier(.65, 0, .25, 1), opacity .4s ease;
+}
+.swoosh.ready { opacity: 1; }
+.swoosh::before {
+  content: ""; position: absolute; right: 100%; top: 0; width: 34px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.swoosh::after {
+  /* soft glow rising off the line, like under the active menu tab */
+  content: ""; position: absolute; left: -6px; right: -6px; bottom: 2px; height: 16px;
+  background: radial-gradient(60% 100% at 50% 100%, rgba(201, 172, 103, .32), transparent 75%);
+}
+
 /* ---------- Effects ---------- */
 .anchor { position: absolute; top: 0; width: 1px; height: 1px; pointer-events: none; }
 .strings { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; mix-blend-mode: screen; }
@@ -318,7 +409,7 @@ body.backdrop::before {
 .flash {
   position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
   clip-path: var(--shape);
-  background: radial-gradient(28% 160% at var(--fx, 50%) 50%, rgba(205, 165, 255, .3), transparent 75%);
+  background: radial-gradient(28% 160% at var(--fx, 50%) 50%, rgba(230, 205, 140, .28), transparent 75%);
 }
 .flash.on { animation: flash .5s ease-out; }
 
@@ -346,6 +437,7 @@ body.backdrop::before {
     <div class="motes" id="motes" hidden></div>
     <div class="flash" id="flash"></div>
     <canvas class="bolts" id="bolts" aria-hidden="true"></canvas>
+    <div class="swoosh" id="swoosh" aria-hidden="true"></div>
 
     <div class="onair">
       <div class="pill"><span class="dot"></span><span id="badge">Wuthering Waves</span></div>
@@ -361,10 +453,12 @@ body.backdrop::before {
         <div class="name" id="name">Your Channel</div>
         <div class="tag" id="tag">Exploring</div>
       </div>
+      <span class="lbl pulls" id="lblPulls">Recent Pulls</span>
       <div class="convenes" id="convenes">
         <div class="avwrap"><div class="avtrack" id="avtrack"></div></div>
       </div>
       <div class="tickrow">
+        <span class="lbl legend" id="lblDone">Latest Done</span>
         <div class="ticker"><div class="track" id="track"></div></div>
         <div class="justdone" id="justdone" aria-live="polite"></div>
       </div>
@@ -372,7 +466,7 @@ body.backdrop::before {
 
     <div class="divider"></div>
     <div class="qbox" id="qbox">
-      <h3>Queue <em id="qpage"></em><span id="qcount"></span></h3>
+      <h3><span class="lbl" id="lblQueue">Queue</span> <em id="qpage"></em><span id="qcount"></span></h3>
       <ul id="qlist"></ul>
       <div class="qfoot" id="qfoot" hidden></div>
     </div>
@@ -410,6 +504,53 @@ body.backdrop::before {
   }
   if (p.get('accent')) root.setProperty('--accent', p.get('accent'));
   if (p.get('accent2')) root.setProperty('--accent-2', p.get('accent2'));
+
+  // ---------- Glitch reveal ----------
+  function glitch(el, delay) {
+    if (!el) return;
+    setTimeout(function () {
+      el.classList.remove('glitch'); void el.offsetWidth; el.classList.add('glitch');
+      setTimeout(function () { el.classList.remove('glitch'); }, 700);
+    }, delay || 0);
+  }
+
+  // ---------- Section labels + moving gold swoosh ----------
+  // The swoosh idles from section to section; when one updates (new order done, queue changes) it jumps there.
+  var swooshEl = document.getElementById('swoosh');
+  var labelIds = { pulls: 'lblPulls', done: 'lblDone', queue: 'lblQueue' };
+  var activeLabel = null, holdUntil = 0;
+  function activate(name, hold) {
+    var el = document.getElementById(labelIds[name]);
+    if (!el || el.offsetParent === null) return;
+    Object.keys(labelIds).forEach(function (k) {
+      var l = document.getElementById(labelIds[k]); if (l) l.classList.toggle('on', k === name);
+    });
+    var br = document.getElementById('banner').getBoundingClientRect(), r = el.getBoundingClientRect();
+    swooshEl.style.left = ((r.left - br.left) / fitScale) + 'px';
+    swooshEl.style.top = ((r.bottom - br.top) / fitScale + 4) + 'px';
+    swooshEl.style.width = (r.width / fitScale) + 'px';
+    swooshEl.classList.add('ready');
+    activeLabel = name;
+    if (hold) holdUntil = Date.now() + hold;
+  }
+  function visibleLabels() {
+    return ['pulls', 'done', 'queue'].filter(function (k) { var l = document.getElementById(labelIds[k]); return l && l.offsetParent !== null; });
+  }
+  setInterval(function () {
+    if (Date.now() < holdUntil) return;
+    var list = visibleLabels(); if (!list.length) return;
+    activate(list[(list.indexOf(activeLabel) + 1) % list.length]);
+  }, 6000);
+  window.addEventListener('resize', function () { if (activeLabel) activate(activeLabel); });
+  // On load: badge, total and labels glitch in one after another, then the swoosh lands on the first section
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+    glitch(document.querySelector('.pill'), 650);
+    glitch(document.getElementById('total'), 800);
+    glitch(document.getElementById('lblPulls'), 950);
+    glitch(document.getElementById('lblDone'), 1050);
+    glitch(document.getElementById('lblQueue'), 1150);
+    setTimeout(function () { var l = visibleLabels(); if (l.length) activate(l[0]); }, 1500);
+  });
 
   // Ticker messages (separate with |)
   var msgs = (p.get('msg') || 'Welcome, Rover!|Follow so you never miss a stream|Be kind in chat|Thanks for resonating with us')
@@ -452,7 +593,7 @@ body.backdrop::before {
   // ---------- Recent convenes (icons in ./convenes/c01.png ...) ----------
   // ?convenes=off hides the row; ?convenes=20 shows only the first 20 icons
   var convParam = (p.get('convenes') || '').toLowerCase();
-  if (convParam === 'off') document.getElementById('convenes').hidden = true;
+  if (convParam === 'off') { document.getElementById('convenes').hidden = true; document.getElementById('lblPulls').hidden = true; }
   else {
     var avCount = parseInt(convParam, 10) || 31;
     var avtrack = document.getElementById('avtrack');
@@ -555,7 +696,7 @@ body.backdrop::before {
 
   // ---------- Queue pages ----------
   var QPER = 3, QPAGE_MS = 5000;
-  var qRows = [], qPage = 0;
+  var qRows = [], qPage = 0, seenQ = {};
   function queueRow(r, n) {
     var rk = rakunInfo(r.detail);
     var det = rk ? rk.rest : r.detail;
@@ -601,6 +742,8 @@ body.backdrop::before {
       var row = queueRow(r, qPage * QPER + i + 1);
       qlist.appendChild(row);
       fitRow(row);
+      var id = (r.po ? 'po:' : '') + r.name + '|' + r.detail;
+      if (!seenQ[id]) { seenQ[id] = 1; glitch(row, 120 * i); }
     });
   }
   setInterval(function () {
@@ -616,10 +759,14 @@ body.backdrop::before {
 
   // One box: queue (left column, no ✅) and pre-orders (column B, tagged PO), with a
   // footer line that rotates through the prices, the bio note and the latest progress.
+  var lastQueueKey = '';
   function renderBoard(data) {
     var key = JSON.stringify(data);
     if (key === boardKey) return;
+    var queueChanged = boardKey && JSON.stringify([data.queue, data.preorder]) !== lastQueueKey;
+    lastQueueKey = JSON.stringify([data.queue, data.preorder]);
     boardKey = key;
+    if (queueChanged) activate('queue', 8000);
 
     var rows = data.queue.map(function (q) { return { name: q.name, detail: q.detail, po: false }; })
       .concat(data.preorder.map(function (q) { return { name: q.name, detail: q.detail, po: true }; }));
@@ -689,6 +836,8 @@ body.backdrop::before {
     if (det) { var em = document.createElement('em'); em.textContent = det; jdEl.appendChild(em); }
     if (item.more) { var m = document.createElement('em'); m.textContent = '+' + item.more + ' more'; jdEl.appendChild(m); }
     jdEl.classList.add('show');
+    glitch(jdEl, 0);
+    activate('done', 8000);
     setTimeout(function () {
       jdEl.classList.remove('show');
       setTimeout(nextJustDone, 600);
@@ -981,7 +1130,7 @@ body.backdrop::before {
     function layout(W, H) {
       return [
         // top left: along the top, steps down, runs on
-        { d: 'M8 9 H230 L239 18 H460', end: [460, 18] },
+        { d: 'M8 9 H150 L159 18 H230', end: [230, 18] },
         // top middle: short run with a node at each end
         { d: 'M' + Math.round(W * .42) + ' 18 L' + Math.round(W * .42 + 9) + ' 9 H' + Math.round(W * .56), start: [Math.round(W * .42), 18], end: [Math.round(W * .56), 9] },
         // top right: along the top, follows the clipped corner, drops down the right edge
@@ -1150,27 +1299,20 @@ body.backdrop::before {
     requestAnimationFrame(frame);
   }
 
-  // ---------- Floating petals ----------
-  // ?petals=off hides them; ?petals=many adds more
+  // ---------- Gold dust ----------
+  // Tiny soft specks of light drifting slowly upward, like the glow on the official site.
+  // ?petals=off hides them; ?petals=many adds more (the option keeps its old name)
   var petalMode = (p.get('petals') || 'on').toLowerCase();
-  if (petalMode !== 'off' && !reduced) startPetals(petalMode === 'many' ? 2 : 1);
+  if (petalMode !== 'off' && !reduced) startDust(petalMode === 'many' ? 2 : 1);
 
-  function startPetals(density) {
+  function startDust(density) {
     var layers = [
-      { cv: document.getElementById('petalsBack'), scale: 1.25, speed: .7 },
-      { cv: document.getElementById('petalsFront'), scale: .85, speed: 1 }
+      { cv: document.getElementById('petalsBack'), alpha: 1 },     // behind the card
+      { cv: document.getElementById('petalsFront'), alpha: .55 }   // a few faint ones in front
     ];
     layers.forEach(function (L) { L.ctx = L.cv.getContext('2d'); });
-    var cs = getComputedStyle(document.documentElement);
-    var crimson = cs.getPropertyValue('--accent').trim() || '#e0405e';
-    var violet = cs.getPropertyValue('--accent-2').trim() || '#b77cff';
-    var palettes = [
-      ['#ffe3ea', '#ff8fa6', crimson],   // crimson petal
-      ['#ffe3ea', '#ff8fa6', crimson],
-      ['#fff0f6', '#f7b6cc', '#d9577a'], // pale pink
-      ['#f3e8ff', '#cfa8ff', violet]     // violet petal
-    ];
-    var W = 0, H = 0, petals = [];
+    var colors = ['255,236,190', '233,214,166', '201,172,103', '255,250,235'];
+    var W = 0, H = 0, dust = [];
 
     function resize() {
       var dpr = window.devicePixelRatio || 1;
@@ -1185,77 +1327,50 @@ body.backdrop::before {
 
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function spawn(anywhere) {
-      var layer = 0;   // behind the banner only, so petals never cover text
-      var L = layers[layer];
-      var fromTop = Math.random() < .7;
       return {
-        layer: layer,
-        x: anywhere ? rnd(0, W) : (fromTop ? rnd(W * .1, W * 1.1) : W + 20),
-        y: anywhere ? rnd(0, H) : (fromTop ? -20 : rnd(0, H * .6)),
-        vx: -rnd(25, 70) * L.speed, vy: rnd(14, 34) * L.speed,
-        size: rnd(6, 11) * L.scale,
-        rot: rnd(0, Math.PI * 2), spin: rnd(-1.4, 1.4),
-        flip: rnd(0, Math.PI * 2), flipSpeed: rnd(1.5, 3.5),
-        swayPh: rnd(0, Math.PI * 2), swayAmp: rnd(10, 26),
-        pal: palettes[Math.floor(Math.random() * palettes.length)],
+        layer: Math.random() < .7 ? 0 : 1,
+        x: rnd(0, W), y: anywhere ? rnd(0, H) : H + rnd(4, 30),
+        vy: -rnd(6, 20), vx: rnd(-4, 4),
+        r: rnd(.8, 2.6),
+        swayPh: rnd(0, Math.PI * 2), swayAmp: rnd(4, 14),
+        tw: rnd(0, Math.PI * 2), twSpeed: rnd(.8, 2.2),
+        c: colors[Math.floor(Math.random() * colors.length)],
         gust: 0
       };
     }
-    var count = Math.round(22 * density);
-    for (var i = 0; i < count; i++) petals.push(spawn(true));
+    var count = Math.round(46 * density);
+    for (var i = 0; i < count; i++) dust.push(spawn(true));
 
-    // Lightning gusts blow nearby petals outward
+    // A lightning strike gives the nearby dust a gentle push
     document.addEventListener('banner-strike', function (e) {
       var sx = e.detail.x * W;
-      petals.forEach(function (pt) {
-        var d = pt.x - sx;
-        var f = Math.max(0, 1 - Math.abs(d) / 500);
-        pt.gust += (d >= 0 ? 1 : -1) * f * 160;
-        pt.spin += (Math.random() - .5) * 4 * f;
+      dust.forEach(function (d) {
+        var dx = d.x - sx, f = Math.max(0, 1 - Math.abs(dx) / 420);
+        d.gust += (dx >= 0 ? 1 : -1) * f * 60;
       });
     });
-
-    function drawPetal(ctx, pt) {
-      var s = pt.size;
-      ctx.save();
-      ctx.translate(pt.x, pt.y);
-      ctx.rotate(pt.rot);
-      ctx.scale(Math.max(.15, Math.abs(Math.cos(pt.flip))), 1);   // tumbling in 3D
-      var g = ctx.createRadialGradient(0, s * .3, s * .1, 0, 0, s * 1.2);
-      g.addColorStop(0, pt.pal[0]);
-      g.addColorStop(.55, pt.pal[1]);
-      g.addColorStop(1, pt.pal[2]);
-      ctx.fillStyle = g;
-      ctx.shadowColor = pt.pal[2]; ctx.shadowBlur = 6;
-      // Petal with a small notch at the tip
-      ctx.beginPath();
-      ctx.moveTo(0, s);
-      ctx.bezierCurveTo(-s * .95, s * .35, -s * .7, -s * .85, -s * .18, -s);
-      ctx.lineTo(0, -s * .72);
-      ctx.lineTo(s * .18, -s);
-      ctx.bezierCurveTo(s * .7, -s * .85, s * .95, s * .35, 0, s);
-      ctx.fill();
-      // Faint centre vein
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = .7;
-      ctx.beginPath(); ctx.moveTo(0, s * .8); ctx.lineTo(0, -s * .55); ctx.stroke();
-      ctx.restore();
-    }
 
     var last = performance.now();
     function frame(now) {
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       var t = now / 1000;
       layers.forEach(function (L) { L.ctx.clearRect(0, 0, W, H); });
-      for (var i = 0; i < petals.length; i++) {
-        var pt = petals[i];
-        pt.gust *= Math.pow(.25, dt);                    // gusts die down
-        pt.x += (pt.vx + pt.gust) * dt + Math.cos(t * 1.3 + pt.swayPh) * pt.swayAmp * dt;
-        pt.y += pt.vy * dt + Math.sin(t * 1.7 + pt.swayPh) * 8 * dt;
-        pt.rot += pt.spin * dt;
-        pt.flip += pt.flipSpeed * dt;
-        if (pt.x < -40 || pt.y > H + 40 || pt.x > W + 200) petals[i] = spawn(false);
-        drawPetal(layers[pt.layer].ctx, pt);
+      for (var i = 0; i < dust.length; i++) {
+        var d = dust[i];
+        d.gust *= Math.pow(.3, dt);
+        d.x += (d.vx + d.gust) * dt + Math.cos(t * .9 + d.swayPh) * d.swayAmp * dt;
+        d.y += d.vy * dt;
+        if (d.y < -10 || d.x < -20 || d.x > W + 20) { dust[i] = spawn(false); continue; }
+        var L = layers[d.layer], ctx = L.ctx;
+        var a = (.35 + .65 * (.5 + .5 * Math.sin(t * d.twSpeed + d.tw))) * L.alpha;   // twinkle
+        // fade in near the bottom, out near the top
+        a *= Math.min(1, (H - d.y) / 40) * Math.min(1, d.y / 40);
+        var g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 3.2);
+        g.addColorStop(0, 'rgba(' + d.c + ',' + a.toFixed(3) + ')');
+        g.addColorStop(.35, 'rgba(' + d.c + ',' + (a * .45).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(' + d.c + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 3.2, 0, Math.PI * 2); ctx.fill();
       }
       requestAnimationFrame(frame);
     }
