@@ -105,6 +105,31 @@ body.backdrop::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; z-index: 2;
   background: var(--accent);
 }
+/* ---------- New order celebration ---------- */
+/* "Just done" callout that slides over the ticker for a few seconds */
+.justdone {
+  position: absolute; left: 0; right: 0; top: 9px; bottom: 0; z-index: 2;
+  display: flex; align-items: center; gap: 14px; min-width: 0; white-space: nowrap; overflow: hidden;
+  background: var(--card);
+  font: 700 36px/1 var(--body); color: var(--ink-strong); letter-spacing: .03em;
+  opacity: 0; transform: translateX(-14px); pointer-events: none;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.justdone.show { opacity: 1; transform: none; }
+.justdone i {
+  flex: none; font: 700 15px/1 var(--body); font-style: normal; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--on-accent); background: var(--accent-2); padding: 6px 9px 5px;
+  box-shadow: 0 0 14px rgba(169, 120, 255, .55);
+}
+.justdone b::before { content: "\2713"; color: var(--accent); margin-right: 10px; }
+.justdone em { font-style: normal; font-weight: 600; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
+.total b.bump { animation: bump 1.1s ease-out; }
+@keyframes bump {
+  0% { transform: none; }
+  18% { transform: scale(1.22); color: var(--spark); text-shadow: 0 0 16px var(--accent-2), 0 0 30px var(--accent-2); }
+  100% { transform: none; }
+}
+
 /* ---------- Electro circuit ---------- */
 .circuit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .circuit .trace { fill: none; stroke: var(--trace); stroke-width: 1.5; stroke-linejoin: miter; transition: stroke .5s ease; }
@@ -116,6 +141,8 @@ body.backdrop::before {
 .circuit .node { fill: var(--card); stroke: var(--accent-2); stroke-width: 1.5; transition: fill .4s ease; }
 .circuit .node.hot { fill: var(--spark); }
 .circuit.lit .trace { stroke: rgba(225, 205, 255, .95); transition: none; }
+/* a busy queue keeps the circuit a little brighter */
+.circuit.busy .trace { stroke: rgba(185, 140, 255, .7); }
 .circuit.lit .trace { filter: drop-shadow(0 0 4px var(--accent-2)); }
 /* retired decorations from earlier versions */
 .frame, .corner, .sweep, .motes, .rings, .wave { display: none; }
@@ -192,7 +219,7 @@ body.backdrop::before {
 .avtrack { position: absolute; left: 0; top: 0; display: flex; animation: scroll var(--adur, 70s) linear infinite; }
 .avtrack img { flex: none; width: 88px; height: 88px; margin-right: 10px; }
 
-.tickrow { display: flex; align-items: center; gap: 16px; min-width: 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+.tickrow { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; border-top: 1px solid var(--rule); padding-top: 8px; }
 .ticker {
   position: relative; flex: 1; min-width: 0; overflow: hidden; height: 50px;
   mask-image: linear-gradient(90deg, transparent, #000 2%, #000 92%, transparent);
@@ -308,6 +335,7 @@ body.backdrop::before {
       </div>
       <div class="tickrow">
         <div class="ticker"><div class="track" id="track"></div></div>
+        <div class="justdone" id="justdone" aria-live="polite"></div>
       </div>
     </div>
 
@@ -535,6 +563,41 @@ body.backdrop::before {
     }, 300);
   }, 4500);
 
+  var lastDone = null, queueLoad = 0;
+
+  // ---------- New finished order: big strike, total pulses, "Just done" callout ----------
+  var jdEl = document.getElementById('justdone');
+  var jdQueue = [], jdBusy = false;
+  function celebrate(entries) {
+    if (!entries.length) return;
+    // newest last in the sheet; show up to 3 one after another, the rest as "+N more"
+    var list = entries.slice(-3);
+    var extra = entries.length - list.length;
+    list.forEach(function (e, i) { jdQueue.push({ e: e, more: i === list.length - 1 ? extra : 0 }); });
+    if (!jdBusy) nextJustDone();
+  }
+  function nextJustDone() {
+    var item = jdQueue.shift();
+    if (!item) { jdBusy = false; return; }
+    jdBusy = true;
+    document.dispatchEvent(new CustomEvent('banner-celebrate'));
+    numEl.classList.remove('bump'); void numEl.offsetWidth; numEl.classList.add('bump');
+    jdEl.textContent = '';
+    var tag = document.createElement('i'); tag.textContent = 'Just done'; jdEl.appendChild(tag);
+    var b = document.createElement('b'); b.textContent = item.e.name; jdEl.appendChild(b);
+    if (item.e.detail) { var em = document.createElement('em'); em.textContent = item.e.detail; jdEl.appendChild(em); }
+    if (item.more) { var m = document.createElement('em'); m.textContent = '+' + item.more + ' more'; jdEl.appendChild(m); }
+    jdEl.classList.add('show');
+    setTimeout(function () {
+      jdEl.classList.remove('show');
+      setTimeout(nextJustDone, 600);
+    }, 6000);
+  }
+  // ?demo=done plays a fake celebration a few seconds after load (for checking the look)
+  if (p.get('demo') === 'done') setTimeout(function () {
+    celebrate([{ name: 'Rover', detail: 'TOA 3.8' }]);
+  }, 3000);
+
   function applySheet(res) {
     var rows = ((res && res.table && res.table.rows) || []).map(function (r) {
       return (r.c || []).map(function (c) { return c && c.v != null ? String(c.v).trim() : ''; });
@@ -549,6 +612,15 @@ body.backdrop::before {
     var done = items.filter(function (s) { return s.indexOf('✅') >= 0; }).map(parseEntry);
     var pending = items.filter(function (s) { return s.indexOf('✅') < 0; }).map(parseEntry);
     var preorder = colB.map(parseEntry);
+
+    // New ✅ rows since the last refresh -> celebrate them (not on the first load)
+    // (an empty answer from Google is ignored, so a hiccup can't replay every order as "new")
+    if (done.length) {
+      if (lastDone !== null && done.length > lastDone) celebrate(done.slice(lastDone));
+      lastDone = done.length;
+    }
+    queueLoad = pending.length + preorder.length;
+    document.dispatchEvent(new CustomEvent('banner-queue', { detail: { load: queueLoad } }));
 
     if (done.length) {
       setStats([{ n: done.length, label: 'Orders' }]);   // total finished rows (✅)
@@ -713,6 +785,19 @@ body.backdrop::before {
       setTimeout(strike, rnd(5000, 10000) * rate);
     }
 
+    // New finished order: three bolts at once, one straight onto the order total
+    document.addEventListener('banner-celebrate', function () {
+      var br = banner.getBoundingClientRect(), nr = document.getElementById('totalNum').getBoundingClientRect();
+      var tx = nr.left - br.left + nr.width / 2;
+      makeBolt(PX + tx + rnd(-30, 30), 2, PX + tx, PY + (nr.top - br.top) + nr.height / 2, { jitter: 16, branches: 3, life: 520, width: 2.4 });
+      var x2 = rnd(BW * .35, BW * .6);
+      makeBolt(PX + x2, 2, PX + x2 + rnd(-60, 60), PY + BH + 10, { jitter: 20, branches: 4, life: 460, width: 2 });
+      makeBolt(PX + 40, PY + BH + rnd(-3, 3), PX + BW * .55, PY + BH + rnd(-3, 3), { jitter: 12, branches: 4, life: 480, width: 1.8, color: glow2 });
+      flash.style.setProperty('--fx', (tx / BW * 100).toFixed(1) + '%');
+      flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
+      document.dispatchEvent(new CustomEvent('banner-strike', { detail: { x: tx / BW } }));
+    });
+
     // Small sparks hopping around the LIVE badge
     function crackle() {
       var br = banner.getBoundingClientRect(), pr = pill.getBoundingClientRect();
@@ -830,11 +915,27 @@ body.backdrop::before {
         });
       }, ms * .92);
     }
-    // Idle: one spark at a time on a random trace
+    // Idle: sparks on random traces. The longer the queue (waiting + PO), the faster and more often.
+    var load = 0;
+    document.addEventListener('banner-queue', function (e) {
+      load = e.detail.load || 0;
+      svg.classList.toggle('busy', load >= 3);
+    });
     (function idle() {
-      if (!reduced && traces.length) spark(traces[Math.floor(Math.random() * traces.length)], 900 + Math.random() * 500);
-      setTimeout(idle, 2200 + Math.random() * 2800);
+      var busy = Math.min(load, 6);                       // 0 = calm ... 6+ = full speed
+      if (!reduced && traces.length) {
+        spark(traces[Math.floor(Math.random() * traces.length)], Math.max(450, 1100 - busy * 110) + Math.random() * 300);
+        // when busy, a second spark often fires on another trace
+        if (busy >= 3 && Math.random() < busy / 8) {
+          setTimeout(function () { spark(traces[Math.floor(Math.random() * traces.length)], 600); }, 200);
+        }
+      }
+      var wait = (2400 + Math.random() * 2600) / (1 + busy * .55);
+      setTimeout(idle, Math.max(550, wait));
     })();
+    if (mode === 'off' || reduced) document.addEventListener('banner-celebrate', function () {
+      document.dispatchEvent(new CustomEvent('banner-strike', { detail: { x: .2 } }));
+    });
     // Lightning: the whole circuit flashes and every trace fires
     document.addEventListener('banner-strike', function () {
       svg.classList.add('lit');
