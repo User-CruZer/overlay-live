@@ -245,8 +245,9 @@ body.backdrop::before {
 
 /* ---------- Right: queue box ---------- */
 .qbox {
-  width: 380px; margin: 22px 26px 22px 14px; padding: 12px 18px 12px 20px;
-  display: flex; flex-direction: column; justify-content: center; gap: 9px;
+  width: 380px; margin: 18px 26px 18px 14px; padding: 12px 18px 12px 20px;
+  /* fixed layout: title on top, list fills the middle, price line pinned to the bottom (nothing shifts when they change) */
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 9px;
   background: var(--box); position: relative;
   border-left: 4px solid var(--accent-2);
   min-width: 0;
@@ -256,9 +257,11 @@ body.backdrop::before {
   font: 700 20px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
 }
 .qbox h3 span { margin-left: auto; color: var(--accent-2); letter-spacing: .06em; }
-.qbox ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.qbox ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; flex: 1; min-height: 0; }
+/* queue position number, plain text */
+.qbox li .qn { flex: none; color: var(--ink-dim); font-variant-numeric: tabular-nums; margin-right: -4px; }
 .qbox li { display: flex; align-items: center; gap: 10px; min-width: 0; font: 700 28px/1.1 var(--body); color: var(--ink-strong); }
-.qbox li .k { flex: none; max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qbox li .k { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qbox li .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-dim); font-size: 22px; font-weight: 600; }
 .qbox li.empty, .qbox li.more { color: var(--ink-dim); font-weight: 600; font-size: 24px; }
 .qbox li .po {
@@ -266,9 +269,31 @@ body.backdrop::before {
   color: var(--on-accent); background: var(--accent); padding: 4px 6px 3px;
 }
 
+/* more than 3 orders: pages of 3 that flip, page number next to the title */
+.qbox ul { transition: opacity .3s ease, transform .3s ease; }
+.qbox ul.swap { opacity: 0; transform: translateY(5px); }
+.qbox h3 em { font-style: normal; font-size: 15px; letter-spacing: .1em; color: var(--ink-dim); }
+
+/* Rakun / Rakun VIP orders get their own tag instead of plain detail text */
+.rk {
+  flex: none; align-self: center; display: inline-flex; align-items: center; gap: 5px;
+  font: 700 14px/1 var(--body); font-style: normal; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  /* plain Rakun: electric cyan, so it never gets mixed up with the violet FREE / crimson PO tags */
+  color: #6fe6d8; border: 1.5px solid #6fe6d8; background: rgba(111, 230, 216, .1); padding: 4px 7px 3px;
+}
+.rk.vip {
+  color: #fff; border-color: transparent;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 10px rgba(169, 120, 255, .45);
+}
+.rk.vip::before { content: "\2605"; font-size: .9em; }
+.track .rk { font-size: 19px; padding: 6px 9px 5px; margin-right: 12px; align-self: center; }
+.justdone .rk { font-size: 17px; padding: 6px 9px 5px; }
+
 /* price line: VIP page / FREE page */
 .qfoot {
   display: flex; align-items: baseline; gap: 7px; min-width: 0;
+  flex: none; height: 31px; box-sizing: border-box;
   border-top: 1px solid var(--rule); padding-top: 8px;
   font: 700 21px/1 var(--body); color: var(--ink-strong); white-space: nowrap; overflow: hidden;
   transition: opacity .3s ease, transform .3s ease;
@@ -347,7 +372,7 @@ body.backdrop::before {
 
     <div class="divider"></div>
     <div class="qbox" id="qbox">
-      <h3>Queue <span id="qcount"></span></h3>
+      <h3>Queue <em id="qpage"></em><span id="qcount"></span></h3>
       <ul id="qlist"></ul>
       <div class="qfoot" id="qfoot" hidden></div>
     </div>
@@ -413,7 +438,9 @@ body.backdrop::before {
         if (typeof it === 'string') s.textContent = it;
         else {
           var b = document.createElement('b'); b.textContent = it.name; s.appendChild(b);
-          if (it.detail) { var em = document.createElement('em'); em.textContent = it.detail; s.appendChild(em); }
+          var rk = rakunInfo(it.detail), det = rk ? rk.rest : it.detail;
+          if (rk) s.appendChild(rakunTag(rk));
+          if (det) { var em = document.createElement('em'); em.textContent = det; s.appendChild(em); }
         }
         track.appendChild(s);
       });
@@ -452,6 +479,20 @@ body.backdrop::before {
     var t = s.replace(/^[\s\-–•]+/, '').replace(/✅/g, '').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
     var m = t.match(/^(.*?)\s*\((.*)\)\s*$/);
     return m ? { name: m[1].trim(), detail: m[2].trim() } : { name: t, detail: '' };
+  }
+  // "RAKUN VIP [15/01/2027]" -> { vip: true, rest: "15/01/2027" }; null when it isn't a Rakun order
+  var RAKUN = /\brakun(\s*vip)?\b/i;
+  function rakunInfo(detail) {
+    var m = (detail || '').match(RAKUN);
+    if (!m) return null;
+    var rest = detail.replace(RAKUN, ' ').replace(/[\[\]]/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s\-–·,]+|[\s\-–·,]+$/g, '');
+    return { vip: !!m[1], rest: rest };
+  }
+  function rakunTag(info) {
+    var t = document.createElement('i');
+    t.className = 'rk' + (info.vip ? ' vip' : '');
+    t.textContent = info.vip ? 'Rakun VIP' : 'Rakun';
+    return t;
   }
   function splitKV(line) {
     var i = line.indexOf(':');
@@ -512,6 +553,67 @@ body.backdrop::before {
     subEl.classList.toggle('note', !!item.note);
   }
 
+  // ---------- Queue pages ----------
+  var QPER = 3, QPAGE_MS = 5000;
+  var qRows = [], qPage = 0;
+  function queueRow(r, n) {
+    var rk = rakunInfo(r.detail);
+    var det = rk ? rk.rest : r.detail;
+    if (r.po) det = det.replace(/^\s*pre\s*-?\s*order\b\s*:?\s*|^\s*po\b\s*:?\s*/i, '');
+    var el = li(r.name, det);
+    if (rk) el.insertBefore(rakunTag(rk), el.querySelector('.k').nextSibling);
+    if (r.po) {
+      var tag = document.createElement('i'); tag.className = 'po'; tag.textContent = 'PO';
+      el.insertBefore(tag, el.firstChild);
+    }
+    var num = document.createElement('span'); num.className = 'qn'; num.textContent = n + '.';
+    el.insertBefore(num, el.firstChild);
+    return el;
+  }
+  // Long rows shrink instead of getting cut off: first the detail (22px -> 14px), then the name (28px -> 20px).
+  // Only if it still doesn't fit at the smallest size does it end in "…".
+  function fitRow(row) {
+    var k = row.querySelector('.k'), v = row.querySelector('.v');
+    // exact (sub-pixel) text width vs. the space it has, so even a fraction of a pixel counts
+    function textW(el) { var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
+    function over() {
+      return (v && textW(v) > v.getBoundingClientRect().width + .25) || textW(k) > k.getBoundingClientRect().width + .25;
+    }
+    var vs = 22, ks = 28;
+    while (over() && v && vs > 14) v.style.fontSize = (--vs) + 'px';
+    while (over() && ks > 20) { row.style.fontSize = (--ks) + 'px'; }
+  }
+  if (document.fonts) document.fonts.ready.then(function () { showQueuePage(); });
+
+  function showQueuePage() {
+    var qlist = document.getElementById('qlist');
+    var pages = Math.max(1, Math.ceil(qRows.length / QPER));
+    if (qPage >= pages) qPage = 0;
+    qlist.textContent = '';
+    document.getElementById('qpage').textContent = pages > 1 ? (qPage + 1) + '/' + pages : '';
+    if (!qRows.length) {
+      var empty = li('Open for orders', '');
+      empty.classList.add('empty');
+      qlist.appendChild(empty);
+      return;
+    }
+    qRows.slice(qPage * QPER, qPage * QPER + QPER).forEach(function (r, i) {
+      var row = queueRow(r, qPage * QPER + i + 1);
+      qlist.appendChild(row);
+      fitRow(row);
+    });
+  }
+  setInterval(function () {
+    if (qRows.length <= QPER) return;
+    var qlist = document.getElementById('qlist');
+    qlist.classList.add('swap');
+    setTimeout(function () {
+      qPage = (qPage + 1) % Math.ceil(qRows.length / QPER);
+      showQueuePage();
+      qlist.classList.remove('swap');
+    }, 300);
+  }, QPAGE_MS);
+
   // One box: queue (left column, no ✅) and pre-orders (column B, tagged PO), with a
   // footer line that rotates through the prices, the bio note and the latest progress.
   function renderBoard(data) {
@@ -521,31 +623,12 @@ body.backdrop::before {
 
     var rows = data.queue.map(function (q) { return { name: q.name, detail: q.detail, po: false }; })
       .concat(data.preorder.map(function (q) { return { name: q.name, detail: q.detail, po: true }; }));
-    var qlist = document.getElementById('qlist');
-    qlist.textContent = '';
     var waiting = data.queue.length, booked = data.preorder.length;
     document.getElementById('qcount').textContent =
       [waiting ? waiting + ' waiting' : '', booked ? booked + ' PO' : ''].filter(Boolean).join(' · ');
-    if (rows.length) {
-      var shown = rows.length > 3 ? rows.slice(0, 2) : rows;
-      shown.forEach(function (r) {
-        var el = li(r.name, r.detail);
-        if (r.po) {
-          var tag = document.createElement('i'); tag.className = 'po'; tag.textContent = 'PO';
-          el.insertBefore(tag, el.firstChild);
-        }
-        qlist.appendChild(el);
-      });
-      if (rows.length > 3) {
-        var more = li('+' + (rows.length - 2) + ' more', '');
-        more.classList.add('more');
-        qlist.appendChild(more);
-      }
-    } else {
-      var empty = li('Open for orders', '');
-      empty.classList.add('empty');
-      qlist.appendChild(empty);
-    }
+    // 3 orders per page; with more than 3 the pages flip every few seconds (box keeps its size)
+    qRows = rows; qPage = 0;
+    showQueuePage();
 
     // Price line rotates: VIP prices from the sheet ("VIP Matrix 15K · VIP TOA / WHIWA 10K"),
     // then the free services ("Matrix Aste Only FREE · Basic TOA / WHIWA FREE")
@@ -601,7 +684,9 @@ body.backdrop::before {
     jdEl.textContent = '';
     var tag = document.createElement('i'); tag.textContent = 'Just done'; jdEl.appendChild(tag);
     var b = document.createElement('b'); b.textContent = item.e.name; jdEl.appendChild(b);
-    if (item.e.detail) { var em = document.createElement('em'); em.textContent = item.e.detail; jdEl.appendChild(em); }
+    var rk = rakunInfo(item.e.detail), det = rk ? rk.rest : item.e.detail;
+    if (rk) jdEl.appendChild(rakunTag(rk));
+    if (det) { var em = document.createElement('em'); em.textContent = det; jdEl.appendChild(em); }
     if (item.more) { var m = document.createElement('em'); m.textContent = '+' + item.more + ' more'; jdEl.appendChild(m); }
     jdEl.classList.add('show');
     setTimeout(function () {
@@ -699,7 +784,15 @@ body.backdrop::before {
       '/gviz/tq?tqx=out:json;responseHandler:' + cb + '&headers=0&gid=' + encodeURIComponent(GID) + '&_=' + Date.now();
     document.head.appendChild(s);
   }
-  if (SHEET.toLowerCase() !== 'off') {
+  var demoQ = (p.get('demo') || '').match(/^queue(\d+)$/);
+  if (demoQ) {
+    var sample = ['Fengshui|RAKUN VIP [15/01/2027]', 'Beyy|TOA 3.8', 'Navielle|RAKUN [20/12/2026]', 'Herii Kurogane|Matrix 3.8 + TOA 3.8 setelah maintenance selesai',
+      'Rover|WHIWA', 'Kurozane|Hologram 3.8', 'Aalto|TOA 3.8', 'Calcharo|Matrix', 'Jiyan|RAKUN VIP [01/02/2027]'];
+    var demoRows = sample.slice(0, Math.min(sample.length, +demoQ[1])).map(function (r) { var a = r.split('|'); return { name: a[0], detail: a[1] }; });
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+      renderBoard({ queue: demoRows.slice(1), preorder: demoRows.slice(0, 1), price: ['VIP Matrix : 15K', 'VIP TOA / WHIWA : 10K'], stats: [] });
+    });
+  } else if (SHEET.toLowerCase() !== 'off') {
     loadSheet();
     setInterval(loadSheet, Math.max(10, parseFloat(p.get('refresh')) || 15) * 1000);
   } else {
