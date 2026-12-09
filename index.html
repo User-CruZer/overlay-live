@@ -19,7 +19,7 @@
     &badge=TEXT        badge text (default "Wuthering Waves")
     &pricenote=TEXT    line under the total (default "Pricelist lengkap di bio")
     &free=A|B          free services page (default "Matrix Aste Only|TOA / WHIWA")
-    &lightning=off|high  &petals=off|many  &strings=on  &circuit=off  &convenes=off|N
+    &lightning=off|full  &char=off  &charvid=off  &petals=off|many  &strings=on  &circuit=off  &convenes=off|N
     &sheet=ID&gid=TAB  &refresh=SECONDS
 */
 :root {
@@ -397,6 +397,56 @@ body.backdrop::before {
 .swoosh { border-radius: 2px; box-shadow: 0 0 10px rgba(201, 172, 103, .7), 0 0 22px rgba(201, 172, 103, .3); }
 body.backdrop::before { opacity: .55; }
 
+/* ---------- Character decoration (right edge) ---------- */
+/* A bust cut-out that sits in its own slot and pops a little out of the top of the card.
+   Swap the picture by replacing char.webp; ?char=off hides it. */
+.char { position: relative; width: 200px; margin-right: 6px; z-index: 2; pointer-events: none; }
+.char::before {                       /* soft gold glow behind her */
+  content: ""; position: absolute; left: 50%; top: 52%; width: 230px; height: 230px; margin: -115px 0 0 -115px;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(201, 172, 103, .22), rgba(201, 172, 103, 0));
+}
+.char img { display: none; }
+.char canvas, .char img.still {
+  position: absolute; right: 0; bottom: 0; height: 244px; width: auto; display: block;
+  /* fade into the card at the bottom and at the left edge */
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 99%), linear-gradient(90deg, transparent 0, #000 14%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 70%, transparent 99%), linear-gradient(90deg, transparent 0, #000 14%);
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, .6));
+  transform-origin: 50% 100%;
+  animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both, breathe 6s 1.4s ease-in-out infinite;
+}
+.char.cheer canvas, .char.cheer img.still { animation: cheer .9s ease-out; }
+.char canvas { animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes charIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes breathe { 50% { transform: translateY(-3px); } }
+@keyframes cheer { 0% { transform: none; } 30% { transform: translateY(-8px) scale(1.03); } 100% { transform: none; } }
+.char[hidden] { display: none; }
+
+/* Animated version: a looping transparent clip (char.webm, same framing as the picture) takes over when it loads */
+.char video { display: none; }
+.char.vid video {
+  display: block; position: absolute; right: 0; bottom: 0; height: 244px; width: auto;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 99%), linear-gradient(90deg, transparent 0, #000 14%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 70%, transparent 99%), linear-gradient(90deg, transparent 0, #000 14%);
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, .6));
+  transform-origin: 50% 100%; animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+.char.vid.cheer video { animation: cheer .9s ease-out; }
+
+/* Placement: behind the left block (badge, order total, pricelist), dimmed so the text stays readable */
+.char { position: absolute; left: 70px; bottom: 48px; width: 240px; height: 230px; margin: 0; z-index: 2; opacity: .72; }  /* raised so her face sits above the badge */
+.char::before { top: 50%; }
+.char canvas, .char img.still, .char.vid video {
+  left: 0; right: 0; margin: 0 auto;
+  -webkit-mask-image: linear-gradient(180deg, transparent 13%, #000 26%, #000 54%, transparent 80%), linear-gradient(90deg, transparent 0, #000 22%, #000 80%, transparent);
+  mask-image: linear-gradient(180deg, transparent 13%, #000 26%, #000 54%, transparent 80%), linear-gradient(90deg, transparent 0, #000 22%, #000 80%, transparent);
+}
+.onair { z-index: 3; }
+.onair .total b, .onair .total span, .onair .sub, .onair .timer { text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 12px rgba(0, 0, 0, .8); }
+.onair .pill { background-color: rgba(10, 9, 7, .55); }
+
 /* ---------- Glitch reveal (like the site's logo loading in) ---------- */
 .glitch { animation: glitch-in .6s linear both; }
 @keyframes glitch-in {
@@ -513,6 +563,10 @@ body.backdrop::before { opacity: .55; }
       <ul id="qlist"></ul>
       <div class="qfoot" id="qfoot" hidden></div>
     </div>
+    <div class="char" id="char" aria-hidden="true">
+      <video id="charVid" src="char.webm" muted autoplay loop playsinline preload="auto"></video>
+      <img id="charImg" src="char.webp" alt="">
+    </div>
   </div>
  </div>
 </div>
@@ -523,6 +577,35 @@ body.backdrop::before { opacity: .55; }
 (function () {
   var p = new URLSearchParams(location.search);
   var root = document.documentElement.style;
+
+  // Character decoration: ?char=off hides it; she hops a little when an order is finished
+  var charEl = document.getElementById('char');
+  if ((p.get('char') || 'on').toLowerCase() === 'off') charEl.hidden = true;
+  // Prefer the animated clip (char.webm); if it is missing or can't play, fall back to the picture (char.webp)
+  (function () {
+    var vid = document.getElementById('charVid'), img = document.getElementById('charImg'), done = false;
+    function usePicture() {
+      if (done) return; done = true;
+      vid.remove(); charEl.classList.remove('vid');
+      img.onerror = function () { charEl.hidden = true; };
+      if (img.complete && !img.naturalWidth) charEl.hidden = true; else animateChar(charEl, img);
+    }
+    if ((p.get('charvid') || 'on').toLowerCase() === 'off') return usePicture();
+    vid.addEventListener('error', usePicture);
+    function useVideo() {
+      if (done) return; done = true;
+      charEl.classList.add('vid'); img.remove();
+      var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+    }
+    if (vid.error) usePicture();
+    else if (vid.readyState >= 2) useVideo();          // already loaded (cached) before this ran
+    else vid.addEventListener('loadeddata', useVideo);
+    setTimeout(function () { if (!done && vid.readyState < 2) usePicture(); }, 6000);
+  })();
+  document.addEventListener('banner-celebrate', function () {
+    charEl.classList.remove('cheer'); void charEl.offsetWidth; charEl.classList.add('cheer');
+    setTimeout(function () { charEl.classList.remove('cheer'); }, 1000);
+  });
 
   // Scale the 1440 x 270 design to fit the source size (keeps its shape; leftover space shows the backdrop).
   // ?fit=off keeps it at its natural size.
@@ -1003,9 +1086,140 @@ body.backdrop::before { opacity: .55; }
     motes.appendChild(m);
   }
 
+  // ---------- Character animation (canvas, a simple "Live2D-lite") ----------
+  // The still picture is redrawn row by row every frame:
+  //   sway    - the upper body leans left/right, anchored at the bottom, with a wave so the hair trails behind
+  //   breathe - the body stretches up a tiny bit and back
+  //   blink   - eyelids painted over the eyes every few seconds (only for the default char.webp, whose eyes are mapped)
+  //   ?charanim=off keeps her still (just the gentle bob).
+  function animateChar(wrap, img) {
+    if (wrap.hidden) return;
+    var still = (p.get('charanim') || 'on').toLowerCase() === 'off' ||
+                (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function go() {
+      if (!img.naturalWidth) return;
+      if (still) { img.classList.add('still'); img.style.animation = 'charIn 1s .4s cubic-bezier(.2,.8,.2,1) both, breathe 6s 1.4s ease-in-out infinite'; return; }
+      var W = img.naturalWidth, H = img.naturalHeight;
+      var cv = document.createElement('canvas');
+      var dpr = 1;                                               // the picture's own resolution (~2x its size on screen)
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var ctx = cv.getContext('2d');
+      ctx.scale(dpr, dpr);
+      wrap.appendChild(cv);
+
+      // Eyes of the default picture (400 x 470): centre, half width, half height, tilt (radians)
+      var EYES = (W === 400 && H === 470) ? [
+        { x: 235, y: 157, rx: 16.5, ry: 6.2, a: 0.27 },
+        { x: 281.5, y: 178.5, rx: 12.5, ry: 7, a: 0.6 }
+      ] : [];
+      // Eyelid mask: inside each eye, but not on the grey/white hair strands that cross it (so the hair stays on top)
+      var lidMask = null, lidLayer = null, lctx = null;
+      if (EYES.length) try {
+        var src = document.createElement('canvas'); src.width = W; src.height = H;
+        var sctx = src.getContext('2d'); sctx.drawImage(img, 0, 0);
+        var px = sctx.getImageData(0, 0, W, H), d = px.data;
+        var m = sctx.createImageData(W, H), md = m.data;
+        function isHair(i) {
+          var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), avg = (r + g + b) / 3;
+          return (mx - mn) <= 14 && avg > 80 && avg <= 232;
+        }
+        EYES.forEach(function (e) {
+          var ca = Math.cos(e.a), sa = Math.sin(e.a);
+          for (var y = Math.floor(e.y - e.rx - 2); y <= e.y + e.rx + 2; y++)
+            for (var x = Math.floor(e.x - e.rx - 2); x <= e.x + e.rx + 2; x++) {
+              var dx = x - e.x, dy = y - e.y, u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+              if ((u * u) / (e.rx * e.rx) + (v * v) / ((e.ry + .8) * (e.ry + .8)) > 1) continue;
+              var i = (y * W + x) * 4;
+              // a hair pixel only counts when its neighbours are hair too (drops stray specks along the lashes)
+              var hair = isHair(i) && isHair(i - 4) && isHair(i + 4) && isHair(i - W * 4) && isHair(i + W * 4);
+              if (!hair) md[i + 3] = 255;
+            }
+        });
+        lidMask = document.createElement('canvas'); lidMask.width = W; lidMask.height = H;
+        lidMask.getContext('2d').putImageData(m, 0, 0);
+        lidLayer = document.createElement('canvas'); lidLayer.width = cv.width; lidLayer.height = cv.height;
+        lctx = lidLayer.getContext('2d'); lctx.scale(dpr, dpr);
+      } catch (err) { EYES = []; }   // picture can't be read (e.g. opened as a local file): no blinking
+      var SWAY = 5, BREATH = .011;           // in source pixels / ratio
+      var blinkAt = performance.now() + 2500, blinkDur = 170, doubleBlink = false;
+
+      function rowShift(y, t) {
+        var up = Math.pow(1 - y / H, 1.6);                     // 1 at the top, 0 at the bottom
+        return SWAY * up * Math.sin(t * 0.0011 - y * 0.006);    // the wave makes the hair lag behind the head
+      }
+      var holdShut = p.get('charblink') === 'closed';            // debug: keep the eyes closed
+      function lid(t) {                                          // 0 = open, 1 = closed
+        if (holdShut) return 1;
+        var k = (t - blinkAt) / blinkDur;
+        if (k < 0) return 0;
+        if (k > 1) {
+          if (doubleBlink) { doubleBlink = false; blinkAt = t + 120; }
+          else { blinkAt = t + 2600 + Math.random() * 3800; doubleBlink = Math.random() < .2; }
+          return 0;
+        }
+        return Math.sin(Math.PI * k);
+      }
+
+      var last = 0;
+      function frame(t) {
+        requestAnimationFrame(frame);
+        if (t - last < 33) return;                               // ~30 fps is plenty
+        last = t;
+        draw(t);
+      }
+      // for recording preview clips: draw any moment on demand
+      window.charDraw = function (t, blinkStart) { if (blinkStart != null) blinkAt = blinkStart; draw(t); };
+      function draw(t) {
+        ctx.clearRect(0, 0, W, H);
+        var stretch = 1 + BREATH * (.5 + .5 * Math.sin(t * 0.0016));
+        // draw row by row, stretched upward from the bottom edge and shifted sideways
+        for (var y = 0; y < H; y += 1) {
+          var sy = H - (H - y) / stretch;                        // which source row lands on this screen row
+          if (sy < 0) continue;
+          ctx.drawImage(img, 0, sy, W, 1, rowShift(y, t), y, W, 1.6);
+        }
+        // eyelids
+        var c = lid(t);
+        if (c > .02 && lctx) {
+          lctx.clearRect(0, 0, W, H);
+          EYES.forEach(function (e) { drawLid(lctx, e, c); });
+          lctx.globalCompositeOperation = 'destination-in';
+          lctx.filter = 'blur(.4px)'; lctx.drawImage(lidMask, 0, 0); lctx.filter = 'none';
+          lctx.globalCompositeOperation = 'source-over';
+          var e0 = EYES[0], ey0 = H - (H - e0.y) * stretch;
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(lidLayer, rowShift(ey0, t) * dpr, (ey0 - e0.y) * dpr);
+          ctx.restore();
+        }
+      }
+      function drawLid(ctx, e, c) {
+          var ex = e.x, ey = e.y;
+          ctx.save();
+          ctx.translate(ex, ey); ctx.rotate(e.a);
+          ctx.beginPath(); ctx.ellipse(0, 0, e.rx, e.ry + .8, 0, 0, Math.PI * 2); ctx.clip();
+          var edge = -e.ry - 1 + (2 * e.ry + 1.5) * c;           // lid edge moves from the top to the bottom
+          var g = ctx.createLinearGradient(0, -e.ry, 0, edge);
+          g.addColorStop(0, 'rgb(226,199,190)'); g.addColorStop(1, 'rgb(249,224,213)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(-e.rx - 2, -e.ry - 2); ctx.lineTo(e.rx + 2, -e.ry - 2);
+          ctx.lineTo(e.rx + 2, edge); ctx.quadraticCurveTo(0, edge + 2.5 * c, -e.rx - 2, edge);
+          ctx.closePath(); ctx.fill();
+          // lashes along the lid edge
+          ctx.strokeStyle = 'rgba(60,40,42,.95)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-e.rx, edge - .4); ctx.quadraticCurveTo(0, edge + 2.5 * c, e.rx, edge - .4); ctx.stroke();
+          ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    }
+    if (img.complete) go(); else img.addEventListener('load', go);
+  }
+
   // ---------- Lightning ----------
-  // ?lightning=off disables it; ?lightning=high strikes more often
-  var mode = (p.get('lightning') || 'on').toLowerCase();
+  // Default (soft): one gentle strike onto the total only when an order is finished.
+  // ?lightning=full brings back the random strikes and badge sparks; ?lightning=off disables it.
+  var mode = (p.get('lightning') || 'soft').toLowerCase();
+  var softBolts = mode !== 'full' && mode !== 'high';
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (mode !== 'off' && !reduced) startLightning(mode === 'high' ? 0.5 : 1);
 
@@ -1057,7 +1271,7 @@ body.backdrop::before { opacity: .55; }
         var bl = len * rnd(.15, .4);
         branches.push(jag(from[0], from[1], from[0] + Math.cos(ang) * bl, from[1] + Math.sin(ang) * bl, opts.jitter * .6, 6));
       }
-      bolts.push({ pts: pts, branches: branches, born: performance.now(), life: opts.life, w: opts.width, color: opts.color || glow });
+      bolts.push({ pts: pts, branches: branches, born: performance.now(), life: opts.life, w: opts.width, color: opts.color || glow, soft: !!opts.soft });
     }
 
     function strike() {
@@ -1088,6 +1302,16 @@ body.backdrop::before { opacity: .55; }
 
     // New finished order: three bolts at once, one straight onto the order total
     document.addEventListener('banner-celebrate', function () {
+      if (softBolts) {
+        // Soft: a single, smoother gold bolt onto the total that fades slowly, no extra arcs
+        var sb = banner.getBoundingClientRect(), sn = document.getElementById('totalNum').getBoundingClientRect();
+        var sx = (sn.left - sb.left + sn.width / 2) / fitScale;
+        makeBolt(PX + sx + rnd(-20, 20), 2, PX + sx, PY + (sn.top - sb.top) / fitScale - 4, { jitter: 7, branches: 1, life: 900, width: 1.6, color: glow2, soft: true });
+        flash.style.setProperty('--fx', (sx / BW * 100).toFixed(1) + '%');
+        flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
+        document.dispatchEvent(new CustomEvent('banner-strike', { detail: { x: sx / BW } }));
+        return;
+      }
       var br = banner.getBoundingClientRect(), nr = document.getElementById('totalNum').getBoundingClientRect();
       var tx = (nr.left - br.left + nr.width / 2) / fitScale;
       makeBolt(PX + tx + rnd(-30, 30), 2, PX + tx, PY + (nr.top - br.top + nr.height / 2) / fitScale, { jitter: 16, branches: 3, life: 520, width: 2.4 });
@@ -1129,7 +1353,7 @@ body.backdrop::before { opacity: .55; }
       bolts = bolts.filter(function (bo) { return now - bo.born < bo.life; });
       bolts.forEach(function (bo) {
         var t = (now - bo.born) / bo.life;
-        var a = (1 - t) * (Math.random() < .25 ? .35 : 1);   // flicker
+        var a = bo.soft ? Math.pow(1 - t, 1.5) : (1 - t) * (Math.random() < .25 ? .35 : 1);   // soft bolts fade, others flicker
         // Outer glow
         ctx.globalAlpha = a * .55;
         ctx.strokeStyle = bo.color; ctx.shadowColor = bo.color; ctx.shadowBlur = 18;
@@ -1137,7 +1361,7 @@ body.backdrop::before { opacity: .55; }
         stroke(bo.pts); bo.branches.forEach(stroke);
         // Hot white core
         ctx.globalAlpha = a;
-        ctx.strokeStyle = '#fbf6ff'; ctx.shadowBlur = 6;
+        ctx.strokeStyle = bo.soft ? '#fff3d6' : '#fbf6ff'; ctx.shadowBlur = 6;
         ctx.lineWidth = bo.w;
         stroke(bo.pts);
         ctx.lineWidth = bo.w * .6;
@@ -1148,8 +1372,10 @@ body.backdrop::before { opacity: .55; }
     }
     requestAnimationFrame(frame);
 
-    setTimeout(strike, 1400);   // first strike right after the slide-in
-    setTimeout(crackle, 900);
+    if (!softBolts) {
+      setTimeout(strike, 1400);   // first strike right after the slide-in
+      setTimeout(crackle, 900);
+    }
   }
 
   // ---------- Electro circuit ----------
@@ -1173,7 +1399,7 @@ body.backdrop::before { opacity: .55; }
     function layout(W, H) {
       return [
         // top left: along the top, steps down, runs on
-        { d: 'M8 9 H150 L159 18 H230', end: [230, 18] },
+        { d: 'M8 9 H40 L49 18 H66', end: [66, 18] },   // stops before the character behind the left block
         // top middle: short run with a node at each end
         { d: 'M' + Math.round(W * .42) + ' 18 L' + Math.round(W * .42 + 9) + ' 9 H' + Math.round(W * .56), start: [Math.round(W * .42), 18], end: [Math.round(W * .56), 9] },
         // top right: along the top, follows the clipped corner, drops down the right edge
