@@ -389,7 +389,7 @@ body.backdrop::before {
 /* tags: rounded pills */
 .qbox li .po, .qfoot .freetag, .rk, .justdone i { border-radius: 999px; }
 .qbox li .po { padding: 4px 8px 3px; }
-.qfoot .freetag { padding: 4px 9px 3px; }
+.qfoot .freetag { padding: 4px 9px 3px; position: relative; top: -3px; }   /* line its middle up with the middle of the capital letters beside it */
 .rk { padding: 4px 9px 3px; }
 .justdone { border-radius: 10px; }
 .justdone i { padding: 6px 11px 5px; }
@@ -469,9 +469,9 @@ body.backdrop::before { opacity: .55; }
 .info .lbl.pulls { position: absolute; left: 26px; top: 14px; z-index: 2; }
 /* "LATEST DONE" sits on the line above the ticker, like a legend */
 .tickrow .lbl.legend { position: absolute; left: 0; top: -7px; z-index: 3; }
-/* the line above the ticker starts after the LATEST DONE label, so the label needs no background patch */
+/* the line above the ticker starts after the RECENTLY COMPLETED label, so the label needs no background patch */
 .tickrow { border-top: 0 !important; }
-.tickrow::before { content: ""; position: absolute; left: 132px; right: 0; top: 0; height: 1px; background: var(--rule); }
+.tickrow::before { content: ""; position: absolute; left: 216px; right: 0; top: 0; height: 1px; background: var(--rule); }
 .qbox h3 .lbl { font: inherit; letter-spacing: inherit; }
 .qbox h3 .lbl:not(.on) { color: #fff; }
 /* the gold swoosh under the active label: glowing line with a tail that fades in from the left */
@@ -535,7 +535,7 @@ body.backdrop::before { opacity: .55; }
     <div class="onair">
       <div class="pill"><span class="dot"></span><span id="badge">Wuthering Waves</span></div>
       <div class="timer" id="timer">ON AIR <b id="uptime">00:00:00</b></div>
-      <div class="total" id="total" hidden><b id="totalNum">0</b><span id="totalLabel">Orders<br>Done</span></div>
+      <div class="total" id="total" hidden><b id="totalNum">0</b><span id="totalLabel">Orders<br>Completed</span></div>
       <div class="sub" id="sub" hidden></div>
     </div>
 
@@ -551,7 +551,7 @@ body.backdrop::before { opacity: .55; }
         <div class="avwrap"><div class="avtrack" id="avtrack"></div></div>
       </div>
       <div class="tickrow">
-        <span class="lbl legend" id="lblDone">Latest Done</span>
+        <span class="lbl legend" id="lblDone">Recently Completed</span>
         <div class="ticker"><div class="track" id="track"></div></div>
         <div class="justdone" id="justdone" aria-live="polite"></div>
       </div>
@@ -955,7 +955,7 @@ body.backdrop::before { opacity: .55; }
     document.dispatchEvent(new CustomEvent('banner-celebrate'));
     numEl.classList.remove('bump'); void numEl.offsetWidth; numEl.classList.add('bump');
     jdEl.textContent = '';
-    var tag = document.createElement('i'); tag.textContent = 'Just done'; jdEl.appendChild(tag);
+    var tag = document.createElement('i'); tag.textContent = 'Just completed'; jdEl.appendChild(tag);
     var b = document.createElement('b'); b.textContent = item.e.name; jdEl.appendChild(b);
     var rk = rakunInfo(item.e.detail), det = rk ? rk.rest : item.e.detail;
     if (rk) jdEl.appendChild(rakunTag(rk));
@@ -1025,7 +1025,7 @@ body.backdrop::before { opacity: .55; }
     labelEl.textContent = '';
     labelEl.appendChild(document.createTextNode(s.label));
     labelEl.appendChild(document.createElement('br'));
-    labelEl.appendChild(document.createTextNode('Done'));
+    labelEl.appendChild(document.createTextNode('Completed'));
     if (fresh) shownN = 0;
     countTo(s.n, fresh ? 700 : 1400);
   }
@@ -1534,7 +1534,7 @@ body.backdrop::before { opacity: .55; }
         // Strings converge slightly toward an unseen puppeteer's hand above centre
         var topX = ax;
         var sway = Math.sin(time * 0.9 + s.phase) * 1.2 * calm;
-        var pt = (now - s.pluckT) / 1000;
+        var pt = Math.max(0, (now - s.pluckT) / 1000);        // never negative (clock skew would fling the string sideways)
         var pluckA = pt < 2 ? s.pluckAmp * Math.exp(-pt * 3.2) : 0;
 
         ctx.beginPath();
