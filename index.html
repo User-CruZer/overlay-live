@@ -257,6 +257,7 @@ body.backdrop::before {
   font: 700 20px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
 }
 .qbox h3 span { margin-left: auto; color: var(--accent-2); letter-spacing: .06em; }
+.qbox h3 span.lbl { margin-left: 0; color: inherit; letter-spacing: .24em; }   /* the QUEUE title stays left, lined up with the list */
 .qbox ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; flex: 1; min-height: 0; }
 /* queue position number, plain text */
 .qbox li .qn { flex: none; color: var(--ink-dim); font-variant-numeric: tabular-nums; margin-right: -4px; }
@@ -575,37 +576,38 @@ body.portrait .char canvas, body.portrait .char img.still, body.portrait .char.v
    &chat=left puts the empty space on the left instead. */
 body.chatspace .puppet { width: 560px; justify-self: start; }
 body.chatspace.chatleft .puppet { justify-self: end; }
-body.chatspace .banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: 300px 272px minmax(0, 1fr); }
+body.chatspace .banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: 300px 232px minmax(0, 1fr); }
 body.chatspace .onair { grid-column: 1; grid-row: 1; justify-content: flex-end; gap: 18px; padding: 0 20px 22px 46px; }
 body.chatspace .pill { font-size: 25px; padding: 12px 24px 12px 20px; gap: 14px; }
 body.chatspace .dot { width: 13px; height: 13px; }
-body.chatspace .total b { font-size: 80px; }
-body.chatspace .total span { font-size: 24px; }
-body.chatspace .sub { font-size: 26px; }
-body.chatspace .qbox { grid-column: 1; grid-row: 2; margin: 4px 26px 10px 30px; padding: 18px 24px 14px 26px; gap: 12px; }
-body.chatspace .qbox h3 { font-size: 25px; }
-body.chatspace .qbox h3 em { font-size: 18px; }
-body.chatspace .qbox ul { gap: 6px; }
-body.chatspace .qbox li { font-size: 34px; gap: 12px; }
-body.chatspace .qbox li .v { font-size: 24px; }
-body.chatspace .qbox li.empty, body.chatspace .qbox li.more { font-size: 28px; }
-body.chatspace .qbox li .po { font-size: 17px; padding: 5px 9px 4px; }
-body.chatspace .rk { font-size: 17px; padding: 5px 9px 4px; }
-body.chatspace .qfoot { height: 44px; padding-top: 12px; font-size: 24px; gap: 8px; }
-body.chatspace .qfoot .freetag { padding: 5px 11px 4px; top: -3px; }
-body.chatspace .info { grid-column: 1; grid-row: 3; gap: 14px; padding: 22px 26px 22px 46px; }
-body.chatspace .info::before { left: 30px; right: 26px; }
+body.chatspace .total b { font-size: 70px; }
+body.chatspace .total span { font-size: 22px; }
+body.chatspace .sub { font-size: 25px; }
+body.chatspace .qbox { grid-column: 1; grid-row: 2; margin: 2px 22px 10px 22px; padding: 16px 22px 12px 20px; gap: 10px; }
+body.chatspace .qbox h3 { font-size: 22px; }
+body.chatspace .qbox h3 .lbl { font-size: 18px; }
+body.chatspace .qbox h3 em { font-size: 16px; }
+body.chatspace .qbox ul { gap: 4px; }
+body.chatspace .qbox li { font-size: 30px; gap: 11px; }
+body.chatspace .qbox li .v { font-size: 21px; }
+body.chatspace .qbox li.empty, body.chatspace .qbox li.more { font-size: 25px; }
+body.chatspace .qbox li .po { font-size: 15px; padding: 5px 8px 4px; }
+body.chatspace .rk { font-size: 15px; padding: 5px 8px 4px; }
+body.chatspace .qfoot { height: 40px; padding-top: 11px; font-size: 21px; gap: 7px; }
+body.chatspace .qfoot .freetag { padding: 4px 10px 3px; top: -3px; }
+body.chatspace .info { grid-column: 1; grid-row: 3; gap: 16px; padding: 24px 22px 22px 46px; }
+body.chatspace .info::before { left: 22px; right: 22px; }
 body.chatspace .lbl { font-size: 17px; }
 body.chatspace .info .lbl.pulls { margin-bottom: -4px; }
-body.chatspace .convenes, body.chatspace .avwrap { height: 92px; }
-body.chatspace .avtrack img { width: 92px; height: 92px; margin-right: 12px; }
+body.chatspace .convenes, body.chatspace .avwrap { height: 100px; }
+body.chatspace .avtrack img { width: 100px; height: 100px; margin-right: 12px; }
 body.chatspace .tickrow { padding-top: 12px; margin-top: 4px; }
 body.chatspace .tickrow .lbl.legend { top: -9px; }
-body.chatspace .ticker { height: 60px; }
-body.chatspace .track { font-size: 44px; line-height: 60px; }
+body.chatspace .ticker { height: 54px; }
+body.chatspace .track { font-size: 38px; line-height: 54px; }
 body.chatspace .track span::after { margin: 0 28px; }
-body.chatspace .track .rk { font-size: 21px; padding: 7px 10px 6px; }
-body.chatspace .justdone { font-size: 40px; top: 12px; gap: 14px; }
+body.chatspace .track .rk { font-size: 18px; padding: 6px 9px 5px; }
+body.chatspace .justdone { font-size: 36px; top: 12px; gap: 14px; }
 body.chatspace .justdone i { font-size: 18px; padding: 7px 11px 6px; }
 body.chatspace .justdone .rk { font-size: 19px; }
 /* character: top right of the badge block, behind the order count */
@@ -619,7 +621,12 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
 /* Zani: bigger in the portrait card */
 body.chatspace .char { right: -36px; top: -24px; width: 380px; height: 330px; }
 body.chatspace .char::before { width: 360px; height: 360px; margin: -180px 0 0 -180px; }
-body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .char.vid video { height: 420px; }
+body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .char.vid video {
+  height: 420px;
+  /* fades out before the card's right edge so her shoulder doesn't poke out */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 52%, transparent 86%), linear-gradient(90deg, transparent 0, #000 22%, #000 74%, transparent 91%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 52%, transparent 86%), linear-gradient(90deg, transparent 0, #000 22%, #000 74%, transparent 91%);
+}
 </style>
 </head>
 <body>
@@ -974,7 +981,7 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
     function over() {
       return (v && textW(v) > v.getBoundingClientRect().width + .25) || textW(k) > k.getBoundingClientRect().width + .25;
     }
-    var vs = CHATSPACE ? 24 : PORTRAIT ? 30 : 22, ks = CHATSPACE ? 34 : PORTRAIT ? 42 : 28, vMin = CHATSPACE ? 16 : PORTRAIT ? 20 : 14, kMin = CHATSPACE ? 24 : PORTRAIT ? 30 : 20;
+    var vs = CHATSPACE ? 21 : PORTRAIT ? 30 : 22, ks = CHATSPACE ? 30 : PORTRAIT ? 42 : 28, vMin = CHATSPACE ? 15 : PORTRAIT ? 20 : 14, kMin = CHATSPACE ? 22 : PORTRAIT ? 30 : 20;
     while (over() && v && vs > vMin) v.style.fontSize = (--vs) + 'px';
     while (over() && ks > kMin) { row.style.fontSize = (--ks) + 'px'; }
   }
