@@ -490,7 +490,7 @@ body.backdrop::before { opacity: .55; }
 .tickrow .lbl.legend { position: absolute; left: 0; top: -7px; z-index: 3; }
 /* the line above the ticker starts after the RECENTLY COMPLETED label, so the label needs no background patch */
 .tickrow { border-top: 0 !important; }
-.tickrow::before { content: ""; position: absolute; left: 216px; right: 0; top: 0; height: 1px; background: var(--rule); }
+.tickrow::before { content: ""; position: absolute; left: var(--lblw, 216px); right: 0; top: 0; height: 1px; background: var(--rule); }
 .qbox h3 .lbl { font: inherit; letter-spacing: inherit; }
 .qbox h3 .lbl:not(.on) { color: #fff; }
 /* the gold swoosh under the active label: glowing line with a tail that fades in from the left */
@@ -534,6 +534,114 @@ body.backdrop::before { opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+}
+
+/* ================= Portrait layout (?layout=portrait) =================
+   For the strip under the 16:9 game on TikTok's 9:16 portrait canvas: about 1080 x 850.
+   Same parts, rearranged and made bigger (a phone shows this strip at roughly a third of its size). */
+body.portrait .stage { width: 1080px; height: 850px; margin: -425px 0 0 -540px; padding: 20px; }
+body.portrait .banner { height: 810px; grid-template-columns: minmax(0, 1fr) 520px; grid-template-rows: 450px minmax(0, 1fr); }
+body.portrait .divider { display: none; }
+/* top left: badge, order count, pricelist (character behind) */
+body.portrait .onair { grid-column: 1; grid-row: 1; justify-content: flex-end; gap: 24px; padding: 0 24px 46px 64px; }
+body.portrait .pill { font-size: 30px; padding: 14px 32px 14px 26px; gap: 16px; }
+body.portrait .dot { width: 16px; height: 16px; }
+body.portrait .total { gap: 20px; }
+body.portrait .total b { font-size: 96px; }
+body.portrait .total span { font-size: 28px; }
+body.portrait .sub { font-size: 30px; }
+body.portrait .sub.note .sk { text-decoration-thickness: 3px; text-underline-offset: 8px; }
+/* top right: queue */
+body.portrait .qbox { grid-column: 2; grid-row: 1; width: auto; margin: 46px 40px 26px 0; padding: 24px 30px 20px 32px; gap: 16px; border-radius: 22px; }
+body.portrait .qbox h3 { font-size: 30px; }
+body.portrait .qbox h3 em { font-size: 22px; }
+body.portrait .qbox ul { gap: 8px; }
+body.portrait .qbox li { font-size: 42px; gap: 14px; }
+body.portrait .qbox li .v { font-size: 30px; }
+body.portrait .qbox li.empty, body.portrait .qbox li.more { font-size: 34px; }
+body.portrait .qbox li .po { font-size: 20px; padding: 6px 12px 5px; }
+body.portrait .rk { font-size: 20px; padding: 6px 12px 5px; gap: 7px; }
+body.portrait .qfoot { height: 52px; padding-top: 15px; font-size: 30px; gap: 10px; }
+body.portrait .qfoot .freetag { padding: 6px 13px 5px; top: -4px; }
+/* bottom: recent pulls + recently completed, full width */
+body.portrait .info { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 24px; padding: 34px 40px 40px 64px; }
+body.portrait .info::before { content: ""; position: absolute; left: 40px; right: 40px; top: 0; height: 1px; background: var(--rule); }
+body.portrait .lbl { font-size: 20px; }
+body.portrait .info .lbl.pulls { position: static; align-self: flex-start; margin-bottom: -8px; }
+body.portrait .convenes, body.portrait .avwrap { height: 132px; }
+body.portrait .avtrack img { width: 132px; height: 132px; margin-right: 16px; }
+body.portrait .tickrow { padding-top: 16px; margin-top: 6px; }
+body.portrait .tickrow .lbl.legend { top: -10px; }
+body.portrait .ticker { height: 80px; }
+body.portrait .track { font-size: 58px; line-height: 80px; }
+body.portrait .track span::after { margin: 0 36px; }
+body.portrait .track b { margin-right: 14px; }
+body.portrait .track .rk { font-size: 26px; padding: 8px 12px 7px; }
+body.portrait .justdone { font-size: 54px; top: 16px; gap: 20px; }
+body.portrait .justdone i { font-size: 22px; padding: 9px 15px 8px; }
+body.portrait .justdone .rk { font-size: 24px; }
+/* the character: bigger, behind the top-left block; JS lines her chin up with the top of the badge */
+body.portrait .char { left: 36px; top: 0; bottom: auto; width: 470px; height: 400px; }
+body.portrait .char::before { width: 380px; height: 380px; margin: -190px 0 0 -190px; }
+body.portrait .char canvas, body.portrait .char img.still, body.portrait .char.vid video {
+  top: 0; bottom: auto; height: 400px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 58%, transparent 88%), linear-gradient(90deg, transparent 0, #000 14%, #000 84%, transparent);
+  mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 58%, transparent 88%), linear-gradient(90deg, transparent 0, #000 14%, #000 84%, transparent);
+}
+
+/* ===== Portrait + chat space (default for layout=portrait; &chat=off gives the full-width version) =====
+   The card takes the left 560px of the 1080 x 850 strip; the right ~500px stays empty for the TikTok chat box.
+   &chat=left puts the empty space on the left instead. */
+body.chatspace .puppet { width: 560px; justify-self: start; }
+body.chatspace.chatleft .puppet { justify-self: end; }
+body.chatspace .banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: 300px 272px minmax(0, 1fr); }
+body.chatspace .onair { grid-column: 1; grid-row: 1; justify-content: flex-end; gap: 18px; padding: 0 20px 22px 46px; }
+body.chatspace .pill { font-size: 25px; padding: 12px 24px 12px 20px; gap: 14px; }
+body.chatspace .dot { width: 13px; height: 13px; }
+body.chatspace .total b { font-size: 80px; }
+body.chatspace .total span { font-size: 24px; }
+body.chatspace .sub { font-size: 26px; }
+body.chatspace .qbox { grid-column: 1; grid-row: 2; margin: 4px 26px 10px 30px; padding: 18px 24px 14px 26px; gap: 12px; }
+body.chatspace .qbox h3 { font-size: 25px; }
+body.chatspace .qbox h3 em { font-size: 18px; }
+body.chatspace .qbox ul { gap: 6px; }
+body.chatspace .qbox li { font-size: 34px; gap: 12px; }
+body.chatspace .qbox li .v { font-size: 24px; }
+body.chatspace .qbox li.empty, body.chatspace .qbox li.more { font-size: 28px; }
+body.chatspace .qbox li .po { font-size: 17px; padding: 5px 9px 4px; }
+body.chatspace .rk { font-size: 17px; padding: 5px 9px 4px; }
+body.chatspace .qfoot { height: 44px; padding-top: 12px; font-size: 24px; gap: 8px; }
+body.chatspace .qfoot .freetag { padding: 5px 11px 4px; top: -3px; }
+body.chatspace .info { grid-column: 1; grid-row: 3; gap: 14px; padding: 22px 26px 22px 46px; }
+body.chatspace .info::before { left: 30px; right: 26px; }
+body.chatspace .lbl { font-size: 17px; }
+body.chatspace .info .lbl.pulls { margin-bottom: -4px; }
+body.chatspace .convenes, body.chatspace .avwrap { height: 92px; }
+body.chatspace .avtrack img { width: 92px; height: 92px; margin-right: 12px; }
+body.chatspace .tickrow { padding-top: 12px; margin-top: 4px; }
+body.chatspace .tickrow .lbl.legend { top: -9px; }
+body.chatspace .ticker { height: 60px; }
+body.chatspace .track { font-size: 44px; line-height: 60px; }
+body.chatspace .track span::after { margin: 0 28px; }
+body.chatspace .track .rk { font-size: 21px; padding: 7px 10px 6px; }
+body.chatspace .justdone { font-size: 40px; top: 12px; gap: 14px; }
+body.chatspace .justdone i { font-size: 18px; padding: 7px 11px 6px; }
+body.chatspace .justdone .rk { font-size: 19px; }
+/* character: top right of the badge block, behind the order count */
+body.chatspace .char { left: auto; right: 0; top: 0; width: 330px; height: 300px; }
+body.chatspace .char::before { width: 300px; height: 300px; margin: -150px 0 0 -150px; top: 45%; }
+body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .char.vid video {
+  top: 0; bottom: auto; height: 330px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 52%, transparent 86%), linear-gradient(90deg, transparent 0, #000 22%, #000 86%, transparent);
+  mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 52%, transparent 86%), linear-gradient(90deg, transparent 0, #000 22%, #000 86%, transparent);
+}
+/* Yinlin: raised and nudged right so her eyes sit just above the badge instead of behind it */
+body.chatspace .char { right: -76px; top: -56px; width: 380px; height: 330px; }
+body.chatspace .char::before { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
+body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .char.vid video {
+  height: 370px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 56%, transparent 86%), linear-gradient(90deg, transparent 0, #000 20%, #000 74%, transparent 90%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 56%, transparent 86%), linear-gradient(90deg, transparent 0, #000 20%, #000 74%, transparent 90%);
 }
 </style>
 </head>
@@ -596,6 +704,13 @@ body.backdrop::before { opacity: .55; }
 (function () {
   var p = new URLSearchParams(location.search);
   var root = document.documentElement.style;
+  // ?layout=portrait: the 1080 x 850 layout for the strip under the game on TikTok's portrait canvas
+  var PORTRAIT = (p.get('layout') || '').toLowerCase() === 'portrait';
+  if (PORTRAIT) document.body.classList.add('portrait');
+  // portrait leaves an empty space for the chat box (right side by default); &chat=off = full width, &chat=left = chat on the left
+  var CHATSPACE = PORTRAIT && (p.get('chat') || '').toLowerCase() !== 'off';
+  if (CHATSPACE) document.body.classList.add('chatspace');
+  if (CHATSPACE && (p.get('chat') || '').toLowerCase() === 'left') document.body.classList.add('chatleft');
 
   // Character decoration: ?char=off hides it; she hops a little when an order is finished
   var charEl = document.getElementById('char');
@@ -630,11 +745,28 @@ body.backdrop::before { opacity: .55; }
   // ?fit=off keeps it at its natural size.
   var fitScale = 1;
   function fitStage() {
-    fitScale = p.get('fit') === 'off' ? 1 : Math.min(innerWidth / 1440, innerHeight / 270) || 1;
+    fitScale = p.get('fit') === 'off' ? 1 : Math.min(innerWidth / (PORTRAIT ? 1080 : 1440), innerHeight / (PORTRAIT ? 850 : 270)) || 1;
     root.setProperty('--fit', fitScale);
   }
   fitStage();
   window.addEventListener('resize', fitStage);
+
+  // Keep the line above the ticker starting right after its label, and (portrait) put the character's
+  // chin on the top edge of the badge, like in the landscape banner.
+  function placeBits() {
+    var lbl = document.getElementById('lblDone'), tr = document.querySelector('.tickrow');
+    if (lbl && tr) tr.style.setProperty('--lblw', (lbl.offsetWidth + 12) + 'px');
+    if (PORTRAIT && !CHATSPACE) {
+      var ch = document.getElementById('char'), pill = document.querySelector('.pill'), bn = document.getElementById('banner');
+      if (ch && pill && bn) {
+        var pillTop = (pill.getBoundingClientRect().top - bn.getBoundingClientRect().top) / fitScale;
+        ch.style.top = Math.round(pillTop - 0.46 * 400) + 'px';      // chin sits ~46% down her picture
+      }
+    }
+  }
+  placeBits();
+  if (document.fonts) document.fonts.ready.then(placeBits);
+  window.addEventListener('resize', placeBits);
 
   if (p.get('preview')) document.body.classList.add('preview');
   if (p.get('backdrop') && p.get('backdrop') !== '0') document.body.classList.add('backdrop');
@@ -840,7 +972,7 @@ body.backdrop::before { opacity: .55; }
   }
 
   // ---------- Queue pages ----------
-  var QPER = 3, QPAGE_MS = 5000;
+  var QPER = PORTRAIT && !CHATSPACE ? 4 : 3, QPAGE_MS = 5000;   // portrait has room for 4 per page
   var qRows = [], qPage = 0, seenQ = {};
   function queueRow(r, n) {
     var rk = rakunInfo(r.detail);
@@ -865,9 +997,9 @@ body.backdrop::before { opacity: .55; }
     function over() {
       return (v && textW(v) > v.getBoundingClientRect().width + .25) || textW(k) > k.getBoundingClientRect().width + .25;
     }
-    var vs = 22, ks = 28;
-    while (over() && v && vs > 14) v.style.fontSize = (--vs) + 'px';
-    while (over() && ks > 20) { row.style.fontSize = (--ks) + 'px'; }
+    var vs = CHATSPACE ? 24 : PORTRAIT ? 30 : 22, ks = CHATSPACE ? 34 : PORTRAIT ? 42 : 28, vMin = CHATSPACE ? 16 : PORTRAIT ? 20 : 14, kMin = CHATSPACE ? 24 : PORTRAIT ? 30 : 20;
+    while (over() && v && vs > vMin) v.style.fontSize = (--vs) + 'px';
+    while (over() && ks > kMin) { row.style.fontSize = (--ks) + 'px'; }
   }
   if (document.fonts) document.fonts.ready.then(function () { showQueuePage(); });
 
@@ -1403,6 +1535,13 @@ body.backdrop::before { opacity: .55; }
     }
     // Each trace: path data plus the point where it ends in a node
     function layout(W, H) {
+      if (W < 700) return [   // narrow card (portrait with chat space)
+        { d: 'M8 9 H40 L49 18 H66', end: [66, 18] },
+        { d: 'M' + (W - 230) + ' 9 H' + (W - 33) + ' L' + (W - 9) + ' 33 V110', start: [W - 230, 9], end: [W - 9, 110] },
+        { d: 'M8 ' + (H - 9) + ' H180 L189 ' + (H - 18) + ' H300', end: [300, H - 18] },
+        { d: 'M' + (W - 9) + ' 330 V' + (H - 9) + ' H' + (W - 120) + ' L' + (W - 129) + ' ' + (H - 18) + ' H' + (W - 220),
+          start: [W - 9, 330], end: [W - 220, H - 18] }
+      ];
       return [
         // top left: along the top, steps down, runs on
         { d: 'M8 9 H40 L49 18 H66', end: [66, 18] },   // stops before the character behind the left block
