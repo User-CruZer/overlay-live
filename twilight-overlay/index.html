@@ -6,15 +6,16 @@
 <title>Twilight Live Banner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Texturina:ital,opsz,wght@1,12..72,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Texturina:ital,opsz,wght@1,12..72,900&display=swap">
 <!--
   Twilight overlay: the strip under the game as one painted road scene, after the
   Wuthering Waves 4.0 key art. The order count is lettered across the sun, the queue is a
-  roadside billboard, recent pulls hang from the telephone wire, finished orders run along
-  the road, and a new finished order arrives behind the red car.
+  roadside billboard, and finished orders run along the road. The order being played (marked
+  with a yellow square in the sheet) hangs there as a wanted poster; when it is finished the
+  poster is shot and stamped.
 
   Sizes: 1440 x 270 (landscape) or 1080 x 850 (?layout=portrait). Everything scales to the source size.
-  Pictures live in ./art, pull icons in ./convenes.
+  Pictures live in ./art.
 -->
 <style>
 :root {
@@ -90,7 +91,8 @@ body.portrait .glow { left: 158px; top: 214px; width: 590px; height: 590px; marg
 /* ---------- things standing along the road ---------- */
 .pole, .post { position: absolute; }
 canvas { position: absolute; pointer-events: none; }
-.girl { position: absolute; transform-origin: 40% 100%; animation: arrive 1.1s .25s cubic-bezier(.2, .8, .2, 1) both; }
+.girl { position: absolute; transform-origin: 40% 100%; }
+.girl.arrive { animation: arrive 1.1s .25s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes arrive { from { opacity: 0; transform: translate(26px, 18px); } }
 .girl canvas { position: static; display: block; transform-origin: 34% 100%; }
 .girl.cheer { animation: hop .95s cubic-bezier(.3, .7, .3, 1); }
@@ -104,7 +106,7 @@ canvas { position: absolute; pointer-events: none; }
 .total b.long { font-size: 82px; margin: 0 0 -8px 0; }
 .total b.bump { animation: bump .7s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes bump { 0% { transform: none; } 25% { transform: scale(1.2) rotate(-3deg); } 100% { transform: none; } }
-.total, .sub, #qlist, .qfoot { transition: opacity .3s; } .swap { opacity: 0; }
+.total, .sub, #qlist, .qfoot, .track { transition: opacity .3s; } .swap { opacity: 0; }
 .timer { display: flex; font: italic 900 40px/1 var(--display); gap: 10px; top: 100px; }
 
 /* sign that points to the price list */
@@ -121,7 +123,7 @@ canvas { position: absolute; pointer-events: none; }
 #qlist .qn { flex: none; min-width: 1em; font-family: var(--display); font-style: italic; font-weight: 900; font-size: .84em; color: var(--crimson); }
 #qlist .k { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #qlist .v { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; font-size: 21px; font-weight: 600; color: var(--ink-2); }
-#qlist li.empty { height: 96px; justify-content: center; font: italic 900 32px/1 var(--display); color: var(--ink); }
+#qlist li.empty { height: 96px; justify-content: center; font: italic 900 32px/1.4 var(--display); color: var(--ink); }
 #qlist li.fresh { animation: ink .7s cubic-bezier(.3, .6, .2, 1) both; }
 @keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 .qfoot { display: flex; align-items: center; gap: 7px; height: 23px; margin: 0 24px 0 0; font-size: 18.5px; font-weight: 600; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
@@ -134,12 +136,8 @@ canvas { position: absolute; pointer-events: none; }
 .po { color: #f2fdfb; background: var(--sea); }
 .freetag { color: #f2fdfb; background: var(--sea); font-size: .86em; }
 
-/* ---------- recent pulls on the wire ---------- */
-.pulls { position: absolute; left: 0; top: 0; }
-.pulls img { position: absolute; left: 0; top: 0; transform-origin: 50% -8px; }
-.label { position: absolute; display: flex; align-items: center; justify-content: center; padding-bottom: 5px; font: italic 900 21px/1 var(--display); color: var(--ink); background: url(art/sign.webp) 0 0 / 100% 100% no-repeat; }
-#lblPulls { left: 694px; top: 158px; width: 166px; height: 40px; }
-.top { position: absolute; left: 864px; top: 158px; width: 132px; height: 40px; padding: 0 12px 5px; display: flex; align-items: center; justify-content: center; gap: .5em; white-space: nowrap; font: italic 900 21px/1 var(--display); background: url(art/sign.webp) 0 0 / 100% 100% no-repeat; }
+/* ---------- streamer name (?name=, ?tag=) ---------- */
+.top { position: absolute; left: 384px; top: 164px; width: 206px; height: 40px; padding: 0 12px 5px; display: flex; align-items: center; justify-content: center; gap: .5em; white-space: nowrap; font: italic 900 21px/1 var(--display); background: url(art/sign.webp) 0 0 / 100% 100% no-repeat; }
 .top .tag { font: 700 .82em/1 var(--text); color: var(--crimson); }
 
 /* ---------- finished orders, along the road ---------- */
@@ -155,7 +153,6 @@ canvas { position: absolute; pointer-events: none; }
 .track span::after { content: ""; width: 44px; height: 5px; margin: 0 22px 0 24px; background: var(--line); opacity: .92; transform: skewX(-24deg); }
 .donetag { position: absolute; left: -8px; top: 201px; width: 206px; height: 67px; padding: 0 0 2px 26px; display: flex; align-items: center; font: italic 900 22px/1.02 var(--display); color: #fff1d3; background: url(art/tag.webp) 0 0 / 100% 100% no-repeat; opacity: 0; transition: opacity .45s; }
 .orders .donetag { opacity: 1; }
-.stage.towing .road, .stage.towing .donetag { opacity: 0; }
 .justdone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (prefers-reduced-motion: reduce) { .cloud, .water i, .glow, .whale, .girl, #qlist li.fresh, .total b.bump { animation: none !important; } }
@@ -177,8 +174,7 @@ body.portrait .qbox h3 { height: 50px; font-size: 44px; line-height: 50px; } bod
 body.portrait #qlist { margin-top: 13px; height: 138px; } body.portrait #qlist li { height: 46px; font-size: 34px; gap: 10px; } body.portrait #qlist .v { font-size: 25px; }
 body.portrait #qlist li.empty { height: 138px; font-size: 44px; }
 body.portrait .qfoot { height: 32px; margin: 3px 26px 0 0; font-size: 24px; gap: 9px; }
-body.portrait #lblPulls { left: 8px; top: 714px; width: 178px; height: 45px; font-size: 24px; }
-body.portrait .top { left: 192px; top: 714px; width: 260px; height: 45px; }
+body.portrait .top { left: 292px; top: 247px; width: 262px; height: 45px; }
 body.portrait .road { top: 764px; height: 74px; } body.portrait .orders .road { --cut: 158px; } body.portrait .orders .track { margin-left: 212px; }
 body.portrait .track span { font-size: 45px; gap: 14px; } body.portrait .track em { font-size: 35px; } body.portrait .track span::after { width: 56px; height: 6px; margin: 0 26px 0 28px; }
 body.portrait .donetag { top: 757px; width: 250px; height: 88px; padding-left: 28px; font-size: 28px; }
@@ -206,7 +202,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   <div class="col">
     <div id="poles" aria-hidden="true"></div>
     <canvas id="lines" aria-hidden="true"></canvas>
-    <div class="girl" id="char" aria-hidden="true"><canvas id="girlCv"></canvas></div>
+    <div class="girl arrive" id="char" aria-hidden="true"><canvas id="girlCv"></canvas></div>
     <canvas id="flag" aria-hidden="true"></canvas>
 
     <div class="total" id="total" hidden><b id="totalNum">0</b><span id="totalLabel">Orders Completed</span></div>
@@ -216,20 +212,19 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     <div class="top" id="top" hidden><span id="name"></span><span class="tag" id="tag"></span></div>
     <div id="posts" aria-hidden="true"></div>
     <canvas id="wire" aria-hidden="true"></canvas>
-    <div class="pulls" id="convenes"></div>
-    <span class="label" id="lblPulls">Recent pulls</span>
 
     <div class="qbox" id="qbox">
       <h3><span id="lblQueue">Queue</span><em id="qpage"></em><span id="qcount"></span></h3>
       <ul id="qlist"></ul>
       <div class="qfoot" id="qfoot" hidden></div>
     </div>
+    <canvas id="want" aria-hidden="true"></canvas>
   </div>
 
   <div class="screen" aria-hidden="true"></div>
   <div class="road"><div class="track" id="track"></div></div>
   <span class="donetag" id="lblDone">Recently<br>completed</span>
-  <canvas id="rig" aria-hidden="true" hidden></canvas>
+  <canvas id="fx" aria-hidden="true" hidden></canvas>
   <div class="justdone" id="justdone" aria-live="polite"></div>
 </div>
 
@@ -251,25 +246,26 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   if (CHATSPACE) body.classList.add('chatspace');
   if (CHATSPACE && opt('chat') === 'left') body.classList.add('chatleft');
   if (PORTRAIT && !CHATSPACE) body.classList.add('wide');
+  var SLIDE = body.classList.contains('chatleft') ? 522 : 0;       // how far chat=left moves everything across
   var BACKDROP = !!p.get('backdrop') && p.get('backdrop') !== '0';
   if (BACKDROP) body.classList.add('backdrop');
 
   // Where the moving parts stand, in design pixels
   var G = !PORTRAIT ? {
-    W: 1440, H: 270, road: 207, roadH: 56, car: 1, horizon: 190,
-    poles: [{ x: 26, y: 215, s: .62 }, { x: 512, y: 215, s: .62 }, { x: 1000, y: 215, s: .62 }], posts: [{ x: 776, y: 162, h: 52, w: 10, of: 'pulls' }, { x: 1078, y: 176, h: 38, w: 13, of: 'board' }, { x: 1368, y: 176, h: 38, w: 13, of: 'board' }],
+    W: 1440, H: 270, road: 207, roadH: 56, horizon: 190, linesH: 100, perch: [840, 26],
+    poles: [{ x: 26, y: 215, s: .62 }, { x: 512, y: 215, s: .62 }, { x: 1000, y: 215, s: .62 }], posts: [{ x: 1078, y: 176, h: 38, w: 13 }, { x: 1368, y: 176, h: 38, w: 13 }],
     flag: { x: 31, y: 4, s: .94 }, girl: { x: 304, y: -17, s: .8, dots: [214, 274] },
-    line: { x0: 516, x1: 986, y0: 31, y1: 31, sag: 9 }, icon: 88, gap: 12, linesH: 100
+    line: { x0: 530, x1: 982, y: 31, sag: 9, dip: 7 }, poster: { kind: 'big', x: 793, y: 38, s: .68, a: 0, flat: .3 }, big: { x: 744, y: 129, s: .96, a: -.018 }
   } : CHATSPACE ? {
-    W: 1080, H: 850, road: 764, roadH: 74, car: 1.26, horizon: 276,
-    poles: [{ x: 26, y: 352, s: 1.02 }], posts: [{ x: 20, y: 570, h: 200, of: 'pulls' }, { x: 552, y: 570, h: 200, of: 'pulls' }],
+    W: 1080, H: 850, road: 764, roadH: 74, horizon: 276, linesH: 170, perch: [300, 276],
+    poles: [{ x: 26, y: 352, s: 1.02 }], posts: [{ x: 20, y: 570, h: 200 }, { x: 552, y: 570, h: 200 }],
     flag: { x: 33, y: 14, s: 1.1 }, girl: { x: 268, y: 22, s: 1, dots: [256, 288] },
-    line: { x0: 20, x1: 552, y0: 590, y1: 590, sag: 9 }, icon: 102, gap: 10, linesH: 170
+    poster: { kind: 'long', x: SLIDE ? 279 : 288, y: 572, s: .97, a: -.006, flat: .36 }, big: { x: SLIDE ? 272 : 288, y: 428, s: 1.04, a: -.02 }
   } : {
-    W: 1080, H: 850, road: 764, roadH: 74, car: 1.26, horizon: 276,
-    poles: [{ x: 26, y: 352, s: 1.02 }], posts: [{ x: 22, y: 560, h: 210, of: 'pulls' }, { x: 1058, y: 560, h: 210, of: 'pulls' }],
+    W: 1080, H: 850, road: 764, roadH: 74, horizon: 276, linesH: 170, perch: [560, 276],
+    poles: [{ x: 26, y: 352, s: 1.02 }], posts: [{ x: 22, y: 560, h: 210 }, { x: 1058, y: 560, h: 210 }],
     flag: { x: 33, y: 14, s: 1.1 }, girl: { x: 330, y: -22, s: 1.16 },
-    line: { x0: 22, x1: 1058, y0: 590, y1: 590, sag: 13 }, icon: 104, gap: 20, linesH: 170
+    poster: { kind: 'long', x: 540, y: 566, s: .98, a: -.006, flat: .36 }, big: { x: 540, y: 428, s: 1.2, a: -.015 }
   };
 
   // Scale the design to the source size (keeps its shape). ?fit=off keeps it at its natural size.
@@ -333,7 +329,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   var boardKey = '';
 
   function parseEntry(s) {
-    var t = s.replace(/^[\s\-–•]+/, '').replace(/✅/g, '').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
+    var t = s.replace(/^[\s\-–•]+/, '').replace(/(?:✅|🟨)\uFE0F?/g, '').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
     var m = t.match(/^(.*?)\s*\((.*)\)\s*$/);
     return m ? { name: m[1].trim(), detail: m[2].trim() } : { name: t, detail: '' };
   }
@@ -351,6 +347,9 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     t.textContent = info.vip ? 'Rakun VIP' : 'Rakun';
     return t;
   }
+  // "PO VIP Matrix 4.1" -> "VIP Matrix 4.1"
+  function dropPO(detail) { return detail.replace(/^\s*pre\s*-?\s*order\b\s*:?\s*|^\s*po\b\s*:?\s*/i, ''); }
+  function same(a, b) { return !!a && !!b && a.name === b.name && a.detail === b.detail; }
   function splitKV(line) {
     var i = line.indexOf(':');
     return i < 0 ? { k: line.trim(), v: '' } : { k: line.slice(0, i).trim(), v: line.slice(i + 1).trim() };
@@ -406,7 +405,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   var QPER = PORTRAIT && !CHATSPACE ? 6 : 3, QPAGE_MS = 5000, qRows = [], qPage = 0, seenQ = {};
   function queueRow(r, n) {
     var rk = rakunInfo(r.detail), det = rk ? rk.rest : r.detail;
-    if (r.po) det = det.replace(/^\s*pre\s*-?\s*order\b\s*:?\s*|^\s*po\b\s*:?\s*/i, '');
+    if (r.po) det = dropPO(det);
     var el = li(r.name, det);
     if (rk) el.insertBefore(rakunTag(rk), el.querySelector('.k').nextSibling);
     if (r.po) { var tag = document.createElement('i'); tag.className = 'po'; tag.textContent = 'PO'; el.insertBefore(tag, el.firstChild); }
@@ -465,25 +464,42 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   }
   if (document.fonts) document.fonts.ready.then(function () { showQueuePage(); if (pricePages.length) showPrices(pricePages[pricePage]); fitSign(); });
 
-  // ---------- New finished order: the red car brings the banner past ----------
-  var jdQueue = [], jdBusy = false, lastDone = null, JD_MS = 6400;
+  // ---------- New finished order: its poster is shot and stamped ----------
+  var jdQueue = [], jdBusy = false, lastDone = null, lastOpen = [], lately = [];
   function celebrate(entries) {
-    if (!entries.length) return;
-    var list = entries.slice(-3), extra = entries.length - list.length;      // up to 3 one after another, the rest as "+N more"
-    list.forEach(function (e, i) { jdQueue.push({ e: e, more: i === list.length - 1 ? extra : 0 }); });
+    jdQueue = jdQueue.concat(entries.slice(-3));                  // one after another; if more came in at once, the last 3
     if (!jdBusy) nextJustDone();
   }
   function nextJustDone() {
-    var item = jdQueue.shift();
-    if (!item) { jdBusy = false; return; }
+    var e = jdQueue.shift();
+    if (!e) { jdBusy = false; return; }
     jdBusy = true;
-    $('justdone').textContent = 'Just completed: ' + item.e.name + ' ' + item.e.detail;
-    replay(numEl, 'bump', 720); replay($('glow'), 'flare', 3200); replay($('char'), 'cheer', 960);
-    driveBy(item);
-    setTimeout(nextJustDone, JD_MS + 500);
+    $('justdone').textContent = 'Just completed: ' + e.name + ' ' + e.detail;
+    showdown(e);
   }
-  // ?demo=done plays a made-up finished order a few seconds after loading, to check the look
-  if (p.get('demo') === 'done') setTimeout(function () { celebrate([{ name: 'Rover', detail: 'TOA 3.8' }]); }, 3000);
+  // ?demo=done plays it a few seconds after loading, to check the look: with the order being played, or a made-up one
+  if (p.get('demo') === 'done') setTimeout(function () { celebrate([playing[0] || { name: 'Rover', detail: 'TOA 4.0' }]); }, 5000);
+
+  // The rows that got their ✅ since the last look. Orders aren't always finished in the order of the sheet, so this compares the
+  // two lists. If an old row was edited at the same moment, only the rows that were still open before count.
+  function newlyDone(done) {
+    var more = lastDone ? done.length - lastDone.length : 0, before = (lastDone || []).slice();
+    if (more <= 0) return [];
+    var fresh = done.filter(function (e) {
+      for (var i = 0; i < before.length; i++) if (same(before[i], e)) { before.splice(i, 1); return false; }
+      return true;
+    }), were = fresh.filter(function (e) { return lastOpen.indexOf(e.name) >= 0; });
+    return (fresh.length > more && were.length ? were : fresh).slice(-more);
+  }
+  // The 10 newest, latest first: what was finished while this page was open, then the rows from the bottom of the sheet up
+  function newestDone(done) {
+    var rest = done.slice(), top = [];
+    for (var i = lately.length; i--;) {
+      for (var j = rest.length - 1; j >= 0 && !same(rest[j], lately[i]);) j--;
+      if (j >= 0) top.push(rest.splice(j, 1)[0]); else lately.splice(i, 1);      // its tick was taken away again
+    }
+    return top.concat(rest.reverse()).slice(0, 10);
+  }
 
   function applySheet(res) {
     var rows = ((res && res.table && res.table.rows) || []).map(function (r) {
@@ -493,18 +509,23 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     var colB = rows.map(function (r) { return r[1] || ''; })     // pre-orders; skip the labels in that column
       .filter(function (s) { return s && !/^(pre\s*-?\s*order\s*:?|kandidat)$/i.test(s); });
     var price = (colA[0] || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-    var items = colA.slice(2);
-    var done = items.filter(function (s) { return s.indexOf('✅') >= 0; }).map(parseEntry);
-    var pending = items.filter(function (s) { return s.indexOf('✅') < 0; }).map(parseEntry);
+    // ✅ anywhere in a row: finished. 🟨 anywhere in a row, queue or pre-order: the account being played right now.
+    function order(s) { var e = parseEntry(s); e.detail = dropPO(e.detail); return e; }
+    function has(mark, yes) { return function (s) { return (s.indexOf(mark) >= 0) === yes; }; }
+    var items = colA.slice(2), done = colB.concat(items).filter(has('✅', true)).map(order);
+    var open = items.filter(has('✅', false)), booked = colB.filter(has('✅', false)), fresh = [];
+    playing = open.concat(booked).filter(has('🟨', true)).map(order);
 
     // New ✅ rows since the last refresh are celebrated (not on the first load; an empty answer from Google is ignored)
     if (done.length) {
-      if (lastDone !== null && done.length > lastDone) celebrate(done.slice(lastDone));
-      lastDone = done.length;
-      showTotal(done.length);
-      setTicker(done.slice(-10).reverse(), true);                       // the 10 newest; the newest rows are at the bottom of the sheet
+      fresh = newlyDone(done); lately = lately.concat(fresh); lastDone = done;
+      lastOpen = open.concat(booked).map(function (s) { return parseEntry(s).name; });
+      var list = newestDone(done);
+      if (fresh.length || jdBusy) held = { n: done.length, list: list };      // the count and the road wait for the stamp
+      else { showTotal(done.length); setTicker(list, true); }
     }
-    renderBoard({ queue: pending, preorder: colB.map(parseEntry), price: price });
+    renderBoard({ queue: open.filter(has('🟨', false)).map(parseEntry), preorder: booked.filter(has('🟨', false)).map(parseEntry), price: price });
+    if (fresh.length) celebrate(fresh); else settle();
   }
 
   // ---------- Order count ----------
@@ -533,18 +554,18 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   }
 
   // ================= SCENE =================
-  // One wind drives the flag, her hair and shawl, the wires, the pulls and the dust. It blows left to right.
+  // One wind drives the flag, her hair and shawl, the wires, the poster and the dust. It blows left to right.
   var CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var T = 0, wind = .7, ph = 0, gust = 0, lastFrame = 0;
   function pic(name) { return retry(new Image(), 'art/' + name + '.webp'); }
   // Loads a picture, and tries twice more if the connection hiccups
-  function retry(i, src, giveUp) {
+  function retry(i, src) {
     var tries = 0;
-    i.onerror = function () { if (++tries < 3) setTimeout(function () { i.src = src + '?' + tries; }, 1500 * tries); else if (giveUp) giveUp(); };
+    i.onerror = function () { if (++tries < 3) setTimeout(function () { i.src = src + '?' + tries; }, 1500 * tries); };
     i.src = src; return i;
   }
   function ok(i) { return i.complete && i.naturalWidth > 0; }
-  var ART = { girl: pic('girl'), body: pic('girl_body'), blink: pic('girl_blink'), flag: pic('flag'), banner: pic('banner'), car: pic('car'), weed: pic('weed') };
+  var ART = { girl: pic('girl'), body: pic('girl_body'), blink: pic('girl_blink'), flag: pic('flag'), weed: pic('weed') };
   // Places a canvas over an area of the design and returns a context that draws in design pixels
   function sheet(cv, x, y, w, h, q) {
     q = q || Q;
@@ -561,7 +582,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   }
   G.poles.forEach(function (o) { img($('poles'), 'pole', o.x - 55 * o.s, o.y - 330 * o.s, 110 * o.s, 330 * o.s, 'pole'); });
   G.posts.forEach(function (o) {
-    if (o.of === 'pulls' ? opt('convenes') === 'off' : opt('sheet') === 'off') return;
+    if (opt('sheet') === 'off') return;                             // no billboard, no legs
     var w = o.w || 16; img($('posts'), 'post', o.x - w / 2, o.y, w, o.h, 'post');
   });
 
@@ -611,6 +632,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   var charEl = $('char'), girlCv = $('girlCv'), GX = 6, GY = 20, GW = 556, GH = 306, girlC = null, dots = null;
   var girlOn = opt('char') !== 'off', girlStill = opt('charanim') === 'off' || CALM;
   charEl.hidden = !girlOn;
+  setTimeout(function () { charEl.classList.remove('arrive'); }, 1500);      // she arrives once; a later hop must not play it again
   charEl.style.left = (G.girl.x - GX * G.girl.s) + 'px'; charEl.style.top = (G.girl.y - GY * G.girl.s) + 'px';
   girlCv.width = GW; girlCv.height = GH; girlCv.style.width = GW * G.girl.s + 'px'; girlCv.style.height = GH * G.girl.s + 'px';
   if (G.girl.dots) dots = (function () {          // she dissolves into print dots at the bottom, like the figures in the key art
@@ -659,7 +681,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     linesC.wipe(); linesC.strokeStyle = INK; linesC.globalAlpha = .8;
     [[12, 14, 1.1], [30, 13.4, .9], [80, 12, 1.1], [98, 11.4, .9], [26, 34, 1], [84, 33, 1]].forEach(function (w, i) {
       var sway = Math.sin(ph * 1.3 + i * 1.7) * (.8 + wind), P = G.poles.map(function (o) { return insulator(o, w[0], w[1]); });
-      if (!PORTRAIT && i > 3) return;                                   // that arm carries the pulls
+      if (!PORTRAIT && i > 3) return;                                   // that arm carries the poster
       linesC.lineWidth = w[2]; linesC.beginPath();
       span(linesC, [P[0][0] - 480, P[0][1]], P[0], 13, sway);
       for (var k = 0; k + 1 < P.length; k++) span(linesC, P[k], P[k + 1], 11 + i * 1.5, sway);
@@ -669,54 +691,19 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     });
   }
 
-  // ---------- Recent pulls (icons in ./convenes/c01.png ...), clipped to a wire with small bulbs between them ----------
-  // ?convenes=off hides them; ?convenes=20 shows only the first 20
-  var wireC, icons = [], pullsOff = opt('convenes') === 'off';
-  if (pullsOff) $('lblPulls').hidden = true;
-  else for (var rep = 0, count = parseInt(opt('convenes'), 10) || 31; rep < (count < 14 ? 3 : 1); rep++) for (var ai = 1; ai <= count; ai++) (function () {
-    var im = document.createElement('img'), it = { el: im };
-    retry(im, 'convenes/c' + (ai < 10 ? '0' : '') + ai + '.png', function () { im.remove(); icons.splice(icons.indexOf(it), 1); });
-    im.alt = ''; im.style.width = im.style.height = G.icon + 'px';
-    icons.push(it); $('convenes').appendChild(im);
-  })();
-  function drawPulls() {
-    var L = G.line, c = wireC, pitch = G.icon + G.gap, w = L.x1 - L.x0, total = icons.length * pitch, on = [], i, x, y;
-    c.wipe();
-    if (pullsOff || !icons.length) return;
-    icons.forEach(function (it, i) {
-      var s = (T * (CALM ? 0 : 26) + w - 34 - i * pitch) % total; if (s < 0) s += total;
-      var x = L.x1 + pitch * .5 - s, fade = ease((x - L.x0 - G.icon * .30) / 38) * ease((L.x1 - G.icon * .30 - x) / 38);
-      if (x < L.x0 - pitch || x > L.x1 + pitch || fade <= 0) { if (it.on !== 0) { it.el.style.visibility = 'hidden'; it.on = 0; } return; }
-      if (it.on !== 1) { it.el.style.visibility = 'visible'; it.on = 1; }
-      on.push({ it: it, x: x, fade: fade, i: i });
-    });
-    function wireY(x) {                                            // the wire sags, and dips a little under every icon
-      var s = clamp((x - L.x0) / w, 0, 1), y = L.y0 + (L.y1 - L.y0) * s + (L.sag + Math.sin(ph * 1.3) * 1.2 * wind) * 4 * s * (1 - s);
-      for (var k = 0; k < on.length; k++) y += 5 * on[k].fade * Math.exp(-Math.abs(x - on[k].x) / 34);
-      return y;
+  // ---------- Landscape: the wire the poster is pegged to. It dips under the weight and springs back when the poster is gone ----------
+  var wireC, wireLoad = 0, wireV = 0;
+  function drawWire(dt) {
+    if (!G.line) return;
+    var L = G.line, c = wireC, half = 267 * G.poster.s, a = G.poster.x - half, b = G.poster.x + half, sag = L.sag + Math.sin(ph * 1.3) * 1.2 * wind, tilt = poster ? Math.tan(poster.a) : 0, n, h, x, s, free, load;
+    for (n = Math.ceil(dt / .02), h = dt / n; n--;) { wireV += (-170 * (wireLoad - (poster && !poster.landing ? 1 : 0)) - 5 * wireV) * h; wireLoad += wireV * h; }
+    c.wipe(); c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath(); c.moveTo(L.x0, L.y);
+    for (x = L.x0 + 6; x < L.x1; x += 6) {
+      s = (x - L.x0) / (L.x1 - L.x0); free = sag * 4 * s * (1 - s); load = L.dip * Math.min(1, (x - L.x0) / (a - L.x0), (L.x1 - x) / (L.x1 - b));
+      load += tilt * (x < a ? -half * (x - L.x0) / (a - L.x0) : x > b ? half * (L.x1 - x) / (L.x1 - b) : x - G.poster.x);      // it leans with the poster
+      c.lineTo(x, L.y + free + (load - free) * wireLoad);
     }
-    c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath(); c.moveTo(L.x0, L.y0);
-    for (x = L.x0 + 6; x < L.x1; x += 6) c.lineTo(x, wireY(x));
-    c.lineTo(L.x1, L.y1); c.stroke();
-    // bulbs travel with the icons, halfway between them
-    icons.forEach(function (it, i) {
-      var s = (T * (CALM ? 0 : 26) + w - 34 - (i - .5) * pitch) % total; if (s < 0) s += total;
-      var x = L.x1 + pitch * .5 - s, f = ease((x - L.x0 - 8) / 26) * ease((L.x1 - 8 - x) / 26);
-      if (f <= 0) return;
-      var y = wireY(x), g = .62 + .38 * Math.sin(T * 1.9 + i * 2.1);
-      c.globalAlpha = f; c.fillStyle = INK; c.fillRect(x - 1.8, y - .5, 3.6, 4.5);
-      c.fillStyle = 'rgba(255,214,120,' + (.30 * g) + ')'; c.beginPath(); c.arc(x, y + 8, 10, 0, 7); c.fill();
-      c.fillStyle = g > .7 ? '#fff6cf' : '#ffdf90'; c.beginPath(); c.arc(x, y + 8, 4, 0, 7); c.fill();
-      c.globalAlpha = 1;
-    });
-    on.forEach(function (o) {
-      var y = wireY(o.x), rot = -(1 + 3.4 * wind) + (1 + 1.6 * wind) * Math.sin(ph * 1.9 + o.i * .8);
-      o.it.el.style.opacity = o.fade.toFixed(3);
-      o.it.el.style.transform = 'translate(' + (o.x - G.icon / 2).toFixed(2) + 'px,' + (y + 6).toFixed(2) + 'px) rotate(' + rot.toFixed(2) + 'deg)';
-      c.save(); c.globalAlpha = o.fade; c.translate(o.x, y); c.rotate(rot * Math.PI / 180);      // clothes peg
-      c.fillStyle = '#e9b87c'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.rect(-3, -5, 6, 17); c.fill(); c.stroke();
-      c.fillStyle = INK; c.fillRect(-3, 1, 6, 1.6); c.restore();
-    });
+    c.lineTo(L.x1, L.y); c.stroke();
   }
 
   // ---------- Dust, birds and a tumbleweed ----------
@@ -758,103 +745,407 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     }
   }
 
-  // ---------- The red car towing "Just completed" ----------
-  var rigCv = $('rig'), rigC, rig = null;
-  var PUFF = (function () {                       // one soft puff of dust, reused at every size
-    var c = offscreen(64, 64, 1), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(238,196,150,.85)'); g.addColorStop(.45, 'rgba(228,178,134,.42)'); g.addColorStop(1, 'rgba(220,168,126,0)');
-    c.fillStyle = g; c.fillRect(0, 0, 64, 64); return c.canvas;
-  })();
-  function buildBanner(item) {
-    var e = item.e, rk = rakunInfo(e.detail), det = rk ? rk.rest : e.detail, m = offscreen(10, 10, 1);
-    var F = { tag: 'italic 900 28px Texturina, Georgia, serif', name: '700 34px "Barlow Semi Condensed", sans-serif', det: '600 27px "Barlow Semi Condensed", sans-serif', rk: '800 20px "Barlow Semi Condensed", sans-serif' };
-    var parts = [{ t: 'Just completed', f: F.tag, c: '#b5301d', gap: 18 }, { t: e.name, f: F.name, c: '#2b181a', gap: 12 }];
-    if (rk) parts.push({ t: rk.vip ? 'Rakun VIP' : 'Rakun', f: F.rk, stamp: rk.vip ? '#b5301d' : '#1c6c88', gap: 12 });
-    if (det) parts.push({ t: det, f: F.det, c: '#6b4034', gap: 14 });
-    if (item.more) parts.push({ t: '+' + item.more + ' more', f: F.det, c: '#b5301d', gap: 14 });
-    var len = 0; parts.forEach(function (a) { m.font = a.f; a.w = m.measureText(a.t).width + (a.stamp ? 16 : 0); len += a.w + a.gap; });
-    // Long names are set a little smaller; if that isn't enough, the banner glides on until its end has been seen
-    var rest = 212 + 30 + 118, k = Math.min(1, Math.max(((G.W - 60) / G.car - rest) / len, Math.min(.84, ((G.W + 300) / G.car - rest) / len))), W = Math.ceil(len * k + 118);
-    var q = Math.min(2, Q * G.car * 1.1), c = offscreen(W, 62, q), a = ART.banner, u = 1.75, cut = W - 80;
-    if (ok(a)) {
-      c.drawImage(a, 0, 0, Math.min(cut, 780) * u, 108, 0, 0, Math.min(cut, 780), 62);
-      if (cut > 780) c.drawImage(a, 100 * u, 0, (cut - 780) * u, 108, 780, 0, cut - 780, 62);
-      c.drawImage(a, 780 * u, 0, 80 * u, 108, cut, 1.6 * (Math.sin(cut / 52) - Math.sin(780 / 52)), 80, 62);
-    }
-    var x = 30; c.textBaseline = 'alphabetic';
-    parts.forEach(function (o) {
-      c.save(); c.translate(x, 41); c.scale(k, k); c.font = o.f;
-      if (o.stamp) { c.rotate(-.03); c.fillStyle = o.stamp; c.beginPath(); c.rect(0, -21, o.w, 27); c.fill(); c.fillStyle = '#fff3d8'; c.fillText(o.t, 8, 0); }
-      else { c.fillStyle = o.c; c.fillText(o.t, 0, 0); }
-      c.restore(); x += (o.w + o.gap) * k;
-    });
-    return { cv: c.canvas, q: q, w: W };
-  }
-  function driveBy(item) {
-    var b = buildBanner(item), len = (212 + 30 + b.w) * G.car, over = len - (G.W - 60), mid = (G.W - len) / 2;
-    rig = { t: 0, b: b, puffs: [], x: G.W + 20, near: over > 0 ? 50 : mid + 26, far: over > 0 ? 20 - over : mid - 26, out: -len - 40 };
-    rigCv.hidden = false; $('stage').classList.add('towing'); gust = 1;
-    if (!CALM) flock(9, G.line.x0 + (G.line.x1 - G.line.x0) * .6, G.line.y0 - 4, 70, -46, 180);     // birds leave the wire
-  }
-  function drawRig(dt) {
-    if (!rig) return;
-    var c = rigC, r = rig, t = r.t += dt, D = JD_MS / 1000, x0 = G.W + 20, near = r.near, far = r.far, prev = r.x, s = G.car;
-    c.wipe();
-    if (t > D) {
-      rig = null; rigCv.hidden = true;
-      if (!jdQueue.length) { rewindRoad(); $('stage').classList.remove('towing'); }      // the road text starts over, newest order first
-      return;
-    }
-    if (CALM) r.x = (near + far) / 2;
-    else if (t < 1.7) r.x = x0 + (near - x0) * (1 - Math.pow(1 - t / 1.7, 3));
-    else if (t < 5) r.x = near + (far - near) * (t - 1.7) / 3.3;
-    else r.x = far + (r.out - far) * Math.pow((t - 5) / (D - 5), 2.4);
-    var v = (prev - r.x) / Math.max(dt, .001), ground = G.road + G.roadH - (PORTRAIT ? 6 : 4);
-    // dust thrown up by the wheels
-    if (!CALM && Math.random() < .35 + v / 700) r.puffs.push({ x: r.x + (163 + Math.random() * 14) * s, y: ground, a: 0, r: 3 + Math.random() * 4, v: Math.random() });
-    r.puffs = r.puffs.filter(function (o) {
-      o.a += dt; if (o.a > 1.3) return false;
-      o.x += (26 + 60 * o.v) * dt; o.y -= (8 + 14 * o.v) * dt;
-      var d = (o.r * 2 + 26 * o.a) * s; c.globalAlpha = .7 * (1 - o.a / 1.3); c.drawImage(PUFF, o.x - d, o.y - d, d * 2, d * 2); return true;
-    });
-    c.globalAlpha = 1;
-    c.save(); c.translate(r.x, ground - 69 * s); c.scale(s, s);
-    c.fillStyle = 'rgba(18,6,10,.45)'; c.beginPath(); c.ellipse(106, 68, 104, 4.5, 0, 0, 7); c.fill();
-    var by = 6 + Math.sin(ph * 2) * 1.2, bx = 242;
-    c.strokeStyle = '#f7e2ba'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(204, 44); c.lineTo(bx + 11, by + 12); c.moveTo(204, 46); c.lineTo(bx + 11, by + 50); c.stroke();
-    cloth(c, r.b.cv, r.b.q, bx, by, r.b.w, 62, 1.6 + 2 * wind + Math.min(2, v / 260), .021, ph * 3.4, 160);
-    if (ok(ART.car)) c.drawImage(ART.car, 0, -18 + Math.sin(T * 17) * .5, 212, 92);
-    var glow = c.createRadialGradient(6, 39, 1, 6, 39, 46); glow.addColorStop(0, 'rgba(255,244,196,.85)'); glow.addColorStop(1, 'rgba(255,226,150,0)');
-    c.fillStyle = glow; c.fillRect(-42, -8, 94, 94);
-    c.restore();
-  }
-
   // ---------- Frame loop, held to 30 frames a second ----------
   onFit.push(function () {
     var b = BACKDROP ? 240 : 0;
     linesC = sheet($('lines'), -b, -12, G.W + b * 2, G.linesH);
-    wireC = sheet($('wire'), G.line.x0 - 4, G.line.y0 - 14, G.line.x1 - G.line.x0 + 8, 80);
+    if (G.line) wireC = sheet($('wire'), G.line.x0 - 4, G.line.y - 14, G.line.x1 - G.line.x0 + 8, 60);
     airC = sheet($('air'), 0, 0, G.W, G.H, Math.min(Q, 1.5));
-    rigC = sheet(rigCv, 0, G.road - 46, G.W, G.roadH + 58);
     buildFlag();
   });
   ART.flag.addEventListener('load', buildFlag);
   if (document.fonts) document.fonts.load('italic 900 33px Texturina').then(buildFlag, function () {});
+  var breezeAt = 8, breezeT = -99;                                 // now and then the wind picks up for a few seconds
   function frame(now) {
     requestAnimationFrame(frame);
     if (now - lastFrame < 30) return;
     var dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now; T += dt;
     gust = Math.max(0, gust - dt * .25);
-    wind = CALM ? .25 : clamp(.66 + .24 * Math.sin(T * .37) + .16 * Math.sin(T * .93 + 1.3) + .1 * Math.sin(T * 2.1 + .4), .2, 1.2) + gust * .45;
+    if (T > breezeAt) { breezeT = T; breezeAt = T + 11 + Math.random() * 12; }
+    wind = CALM ? .25 : clamp(.66 + .24 * Math.sin(T * .37) + .16 * Math.sin(T * .93 + 1.3) + .1 * Math.sin(T * 2.1 + .4), .2, 1.2) + gust * .45 + .5 * ease((T - breezeT) / .9) * (1 - ease((T - breezeT - 1.1) / 2.6));
     ph += dt * (CALM ? .4 : .75 + .85 * wind);
-    drawLines(); drawFlag(); drawGirl(); drawPulls(); drawAir(dt); drawRig(dt);
+    drawLines(); drawFlag(); drawGirl(); drawWire(dt); drawAir(dt); drawWanted(dt);
   }
   requestAnimationFrame(frame);
+
+  // ================= WANTED =================
+  // The order marked 🟨 in the sheet hangs in the scene as a wanted poster, "Now playing".
+  // Once it gets its ✅ the poster jumps forward, takes three shots and a stamp, and drops; then the next one goes up.
+  // Two papers: "long" hangs under the portrait billboard, "big" is the close-up and also hangs from the wire in landscape.
+  var KIND = {
+    long: { art: 'poster_p', w: 560, h: 190, pin: 12, type: { x: 369, room: 330, top: 89, high: 91, name: 60, one: 42, two: 35, info: 30, small: 21, lead: 4 },
+      tape: [104, 158, -.06, 1.5], eyes: [[86.1, 96.9], [111.9, 96.9], 7.7, 3.8] },
+    big: { art: 'poster', w: 560, h: 244, pin: 9, type: { x: 383, room: 318, top: 109, high: 120, name: 72, one: 50, two: 45, info: 35, small: 26, lead: 6 },
+      tape: [112, 203, -.07, 1.72], eyes: [[93.2, 126.6], [124.8, 126.6], 9.4, 4.6], stamp: [111, 191, -.13, 216] }
+  };
+  var WP = {}, PS = G.poster, BG = G.big, HK = KIND[PS.kind], U = PORTRAIT ? 1.15 : 1;
+  [PORTRAIT && 'poster_p', 'poster', 'stamp', 'tape', 'burst0', 'burst1', 'wear', 'hole0', 'hole1', 'hole2'].forEach(function (n) {
+    if (n) { WP[n] = pic(n); WP[n].addEventListener('load', reprint); }
+  });
+
+  // ---------- Printing ----------
+  var ruler = offscreen(4, 4, 1);
+  function slab(s) { return s + 'px "Alfa Slab One", Rockwell, Georgia, serif'; }
+  function plain(s) { return '700 ' + s + 'px "Barlow Semi Condensed", sans-serif'; }
+  function heavy(s) { return '800 ' + Math.round(s * .86) + 'px "Barlow Semi Condensed", sans-serif'; }
+  function measure(t, font) { ruler.font = font; return ruler.measureText(t).width; }
+  // One line of type: squeezed sideways to fill its line, as wood type was, then set smaller if that isn't enough
+  function setLine(t, face, size, min, room, squeeze) {
+    for (;; size--) { var k = room / measure(t, face(size)); if (k >= squeeze || size <= min) return { t: t, f: face(size), s: size, k: Math.min(1, k), ok: k >= squeeze }; }
+  }
+  function halves(t) {
+    var w = t.split(' '), best = null;
+    for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), d = Math.abs(a.length - b.length); if (!best || d < best.d) best = { d: d, l: [a, b] }; }
+    return best && best.l;
+  }
+  function setBlock(t, face, size, min, room, squeeze, two) {
+    var half = halves(t), one = setLine(t, face, size, half ? min : Math.min(min, 26), room, squeeze);
+    return one.ok || !half ? [one] : half.map(function (l) { return setLine(face === plain ? l.replace(/^[-–+,\/\s]+|[-–,\/\s]+$/g, '') : l, face, two, Math.round(two * .7), room, squeeze * .9); });
+  }
+  // The name as large as it goes, on one line or two, with the order under it
+  function setType(name, det, tag, S) {
+    for (var cap = S.name;; cap -= 2) {
+      var names = setBlock(name, slab, cap, Math.min(cap, S.one), S.room, .7, Math.min(cap, S.two)), ds = names.length > 1 ? S.small : S.info;
+      var side = tag ? measure(tag, heavy(ds)) + 14 : 0, info = !det ? [] : tag ? [setLine(det, plain, ds, 15, S.room - side - 9, .95)] : setBlock(det, plain, ds, S.small, S.room, 1, S.small);
+      var sum = info.length || tag ? S.lead : 0; names.forEach(function (l) { sum += l.s * .92; }); info.forEach(function (l) { sum += l.s * 1.04; }); if (tag && !info.length) sum += ds;
+      if (sum <= S.high || cap <= 24) return { names: names, info: info.length ? info : tag ? [{ t: '', f: plain(ds), s: ds, k: 1 }] : [], ds: ds, side: side, sum: sum };
+    }
+  }
+  function printPaper(P) {
+    var K = KIND[P.kind], S = K.type, c = offscreen(K.w, K.h, 2), ink = offscreen(K.w, K.h, 2), rk = rakunInfo(P.item.detail), tag = rk ? (rk.vip ? 'Rakun VIP' : 'Rakun') : '';
+    var L = setType(P.item.name, rk ? rk.rest : P.item.detail, tag, S), y = S.top + Math.max(0, (S.high - L.sum) / 2);
+    function put(l, x, base, color) { ink.save(); ink.translate(x, base); ink.scale(l.k, 1); ink.font = l.f; ink.fillStyle = color; ink.fillText(l.t, 0, 0); ink.restore(); }
+    if (ok(WP[K.art])) c.drawImage(WP[K.art], 0, 0, K.w, K.h);
+    ink.textAlign = 'center'; ink.textBaseline = 'alphabetic';
+    L.names.forEach(function (l) { put(l, S.x, y + l.s * .78, '#33190f'); y += l.s * .92; });
+    if (ok(WP.wear)) { ink.globalCompositeOperation = 'destination-out'; ink.globalAlpha = .6; ink.drawImage(WP.wear, 0, S.top, K.w, K.w * .27); ink.globalAlpha = 1; ink.globalCompositeOperation = 'source-over'; }
+    y += S.lead;
+    L.info.forEach(function (l) {
+      var w = measure(l.t, l.f) * l.k, base = y + l.s * .82, x = S.x;
+      if (tag) {
+        var at = S.x - (L.side + (w ? w + 9 : 0)) / 2 + L.side / 2; x = at + L.side / 2 + 9 + w / 2;
+        ink.save(); ink.translate(at, base - L.ds * .3); ink.rotate(-.035); ink.fillStyle = rk.vip ? '#b5301d' : '#1c6c88'; ink.fillRect(-L.side / 2, -L.ds * .54, L.side, L.ds * 1.06);
+        ink.font = heavy(L.ds); ink.fillStyle = '#fff3d8'; ink.fillText(tag, 0, L.ds * .3); ink.restore();
+      }
+      put(l, x, base, '#6d2f1c'); y += l.s * 1.04;
+    });
+    c.drawImage(ink.canvas, 0, 0, K.w, K.h);
+    // how far the corner can turn over without covering any lettering: it has to stay to the right of a line, or below it
+    P.room = 54; y = S.top + Math.max(0, (S.high - L.sum) / 2);
+    L.names.concat(L.info).forEach(function (l, i) {
+      var name = i < L.names.length, right = S.x + measure(l.t, l.f) * l.k / 2 + (name || !tag ? 0 : L.side / 2 + 5); if (i === L.names.length) y += S.lead;
+      y += l.s * (name ? .92 : 1.04); P.room = Math.min(P.room, Math.max((K.w - 10 - right) / 1.15, (K.h - 6 - y) / .87));
+    });
+    P.room = Math.max(12, P.room);
+    return c.canvas;
+  }
+  function drawTape(c, k) {
+    c.save(); c.scale(k, k);
+    if (ok(WP.tape)) c.drawImage(WP.tape, -65, -14.8, 130, 29.6);
+    c.font = 'italic 900 19.5px Texturina, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#2b181a'; c.fillText('Now playing', 0, 5.6); c.restore();
+  }
+  function drawStamp(c, w) { if (ok(WP.stamp)) c.drawImage(WP.stamp, -w / 2, -w * .145, w, w * .29); }
+  function drawHole(c, h, x, y) { var s = 104, im = WP['hole' + h.i]; if (ok(im)) { c.save(); c.translate(x, y); c.rotate(h.r); c.drawImage(im, -s / 2, -s / 2, s, s); c.restore(); } }
+  // What changes on a printed poster: the outlaw's eyes, the tape, the stamp and the holes
+  function dress(P) {
+    var K = KIND[P.kind], c = P.face || (P.face = offscreen(K.w, K.h, 2)), ew = K.eyes[2], eh = K.eyes[3];
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, K.w, K.h);
+    c.drawImage(P.base || (P.base = printPaper(P)), 0, 0, K.w, K.h);
+    if (P.dead || (P.look != null && P.look !== 'open')) K.eyes.slice(0, 2).forEach(function (o) {
+      c.save(); c.translate(o[0], o[1]); c.fillStyle = '#33190f'; c.beginPath();
+      if (P.dead || P.look === 'shut') c.ellipse(0, 0, ew * 1.2, eh * 1.45, 0, 0, 7); else c.arc(P.look * ew * .5, 0, eh * .72, 0, 7);
+      c.fill();
+      if (P.dead) { c.strokeStyle = '#ffe9b4'; c.lineWidth = ew * .36; c.lineCap = 'round'; c.beginPath(); c.moveTo(-ew * .62, -eh * 1.05); c.lineTo(ew * .62, eh * 1.05); c.moveTo(ew * .62, -eh * 1.05); c.lineTo(-ew * .62, eh * 1.05); c.stroke(); }
+      c.restore();
+    });
+    c.globalCompositeOperation = 'source-atop';                      // nothing prints past the edge of the paper
+    [['tape', drawTape], ['stamp', drawStamp]].forEach(function (o) {
+      var m = K[o[0]]; if (P[o[0]] && m) { c.save(); c.translate(m[0], m[1]); c.rotate(m[2]); o[1](c, m[3]); c.restore(); }
+    });
+    P.holes.forEach(function (h) { drawHole(c, h, h.x, h.y); });
+    return c.canvas;
+  }
+  function reprint() { [poster, big, under].concat(loose).forEach(function (P) { if (P) P.base = P.flat = null; }); }
+
+  // ---------- A sheet of paper: point (px, py) of the paper is held at (x, y) in the scene ----------
+  function paper(kind, item) {
+    var f = document.fonts, face = slab(30); if (f && !f.check(face, item.name)) f.load(face, item.name).then(reprint, reprint);      // letters the page hasn't used yet
+    return { kind: kind, item: item, holes: [], x: 0, y: 0, px: KIND[kind].w / 2, py: KIND[kind].h / 2, s: 1, a: 0, va: 0, z: 0, vz: 0, k: 0, vk: 0, fy: 1, rest: 0, t: 0, o: Math.random() * 6, slack: 1, room: 54 };
+  }
+  function spot(P, u, v) {                                        // where a point of the paper is in the scene
+    var dx = (u - P.px) * P.s, dy = (v - P.py) * P.s * P.fy, c = Math.cos(P.a), s = Math.sin(P.a);
+    return { x: P.x + dx * c - dy * s, y: P.y + dx * s + dy * c };
+  }
+  function hold(P, u, v) { var o = spot(P, u, v); P.x = o.x; P.y = o.y; P.px = u; P.py = v; }      // takes hold somewhere else; the paper stays where it is
+  function sway(P, dt) {                                          // two nails keep it straight and on the wire it leans a little; the wind lifts it, and curls the loose corner
+    var air = CALM ? 0 : wind, lean = P.wire ? air * (.008 + .010 * Math.sin(ph * 1.6)) : 0, up = Math.min(34, 3 + 15 * air * air + 5 * air * Math.sin(ph * 1.9 + P.o));
+    var curl = P === poster && !CALM ? clamp(.62 * air - .1 + .22 * Math.sin(ph * 2.3 + P.o), 0, 1.1) : 0;
+    for (var n = Math.ceil(dt / .02), h = dt / n; n--;) {         // small steps, so a slow computer can't shake it to pieces
+      P.va += (-420 * (P.a - P.rest - lean) - 20 * P.va) * h; P.a += P.va * h;
+      P.vz += (-230 * (P.z - up) - 9 * P.vz) * h; P.z += P.vz * h;
+      if (P.z < 0) { P.z = 0; P.vz *= -.35; }                      // slaps back against the wood
+      P.vk += (-160 * (P.k - curl) - 9 * P.vk) * h; P.k += P.vk * h;
+    }
+    P.t += dt;
+  }
+
+  // ---------- The paper in the wind ----------
+  // Ripples run across the sheet from left to right and grow toward the free lower edge; a shot sends a shudder through it.
+  // Drawn in two passes: upright strips for the ripples, then lying rows for the lift. The light follows the folds.
+  var PAD = 26, NX = 40, NY = 10, STRIP = 4, ROWS = 44, DROP = .45, flexC = offscreen(560 + PAD * 2, 244 + PAD * 2, 2), foldC = offscreen(NX, NY, 1), foldD = foldC.createImageData(NX, NY), lampC = offscreen(NX, NY, 1), lampD = lampC.createImageData(NX, NY);
+  function unpinned(P) { return !!P.how || P.fly != null; }
+  function lift(P, v) { return P.z * (.5 * Math.sin(2.9 * v) + .62 * Math.pow(v, 1.6)); }      // how far the sheet stands off the wood
+  function ripple(P, u, v) {
+    if (CALM) return 0;
+    var t = ph + P.o, z = (.5 + .5 * u) * (.4 + .7 * wind) * (11 * Math.sin(6.9 * u - 3.4 * t + 1.1 * v) + 5 * Math.sin(12.8 * u - 5.9 * t + 1.9 * v + 1.3) + 1.7 * wind * Math.sin(23 * u - 10.5 * t + 3 * v));
+    for (var i = P.holes.length; i--;) { var a = T - P.holes[i].t, d = Math.abs(u - P.holes[i].x / 560); if (a < .8) z += 12 * Math.exp(-5 * a - 2.5 * d) * Math.sin(30 * d - 38 * a); }
+    return z * P.slack * (unpinned(P) ? 1 : Math.pow(v, 1.25));
+  }
+  function flex(P) {                                              // first pass: the rippling sheet, lit, with its corner turned over
+    var K = KIND[P.kind], f = P.flat || (P.flat = dress(P)), c = flexC, w = K.w, h = K.h, free = unpinned(P), Z = [], dark = foldD.data, light = lampD.data, x, i, j, n, o, zx, zy, e, low, top;
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w + PAD * 2, 244 + PAD * 2); P.edge = [];
+    for (x = 0; x < w; x += STRIP) {
+      low = DROP * ripple(P, (x + STRIP / 2) / w, 1); top = free ? DROP * ripple(P, (x + STRIP / 2) / w, 0) : 0;
+      c.drawImage(f, x * 2, 0, STRIP * 2 + 1.4, h * 2, PAD + x, PAD + top, STRIP + .7, h + low - top);
+      if (x % 40 === 0) P.edge.push(low);
+    }
+    P.edge.push(low);
+    for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++) Z.push(ripple(P, i / NX, j / NY) + lift(P, j / NY));
+    for (n = j = 0; j < NY; j++) for (i = 0; i < NX; i++, n += 4) {
+      o = j * (NX + 1) + i; zx = (Z[o + 1] - Z[o]) * NX / w; zy = (Z[o + NX + 1] - Z[o]) * NY / h;
+      e = 2.1 * ((.45 * zx + .5 * zy + .74) / Math.sqrt(1 + zx * zx + zy * zy) / .74 - 1);      // light from the upper left
+      dark[n] = 56; dark[n + 1] = 16; dark[n + 2] = 18; dark[n + 3] = clamp(-e * 255, 0, 110); light[n] = 255; light[n + 1] = 236; light[n + 2] = 208; light[n + 3] = clamp(e * 520, 0, 165);
+    }
+    foldC.putImageData(foldD, 0, 0); lampC.putImageData(lampD, 0, 0); c.globalCompositeOperation = 'source-atop';
+    if (P.fy < 0) { c.fillStyle = 'rgba(226,186,130,.94)'; c.fillRect(0, 0, w + PAD * 2, h + PAD * 2); }      // its blank back
+    c.drawImage(foldC.canvas, PAD, PAD - 6, w, h + 12);
+    // the bright side of a fold lights the paper and leaves the ink dark; kept just inside the torn edge
+    c.save(); c.beginPath(); c.moveTo(PAD + 8, PAD + 8 + Math.max(0, DROP * 14 * (free ? P.slack : 0))); c.lineTo(PAD + w - 8, PAD + 8 + Math.max(0, DROP * 14 * (free ? P.slack : 0)));
+    for (i = P.edge.length; i--;) c.lineTo(PAD + clamp(i * 40, 8, w - 8), PAD + h - 8 + P.edge[i]);
+    c.clip(); c.globalCompositeOperation = 'overlay'; c.drawImage(lampC.canvas, PAD, PAD - 6, w, h + 12); c.restore();
+    P.cut = Math.min(P.room, 6 + 48 * P.k); if (P.cut > 9 && !free && P === poster) turnCorner(c, P, PAD + w - 4, PAD + h - 4 + low);
+    c.globalCompositeOperation = 'source-over';
+  }
+  function turnCorner(c, P, x, y) {                               // the lower right corner, folded over to show the back of the paper
+    var d = P.cut, ax = x, ay = y - .8 * d, bx = x - 1.15 * d, by = y, tx = x - 1.05 * d, ty = y - .87 * d, mx = (ax + bx) / 2 + .10 * d, my = (ay + by) / 2 + .12 * d;
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(60,20,10,.26)'; c.beginPath(); c.moveTo(ax, ay - 5); c.lineTo(tx - 7, ty - 5); c.lineTo(bx - 7, by); c.closePath(); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x + 40, ay); c.lineTo(x + 40, y + 40); c.lineTo(bx, y + 40); c.lineTo(bx, by); c.quadraticCurveTo(mx, my, ax, ay); c.fill();
+    c.globalCompositeOperation = 'source-over'; var g = c.createLinearGradient(mx, my, tx, ty);
+    g.addColorStop(0, '#a87443'); g.addColorStop(.16, '#fff2d2'); g.addColorStop(.5, '#ecca94'); g.addColorStop(1, '#c4925a');
+    c.fillStyle = g; c.strokeStyle = 'rgba(90,48,24,.6)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + tx) / 2, (ay + ty) / 2 - .05 * d, tx, ty); c.quadraticCurveTo((bx + tx) / 2 - .05 * d, (by + ty) / 2, bx, by); c.quadraticCurveTo(mx, my, ax, ay); c.closePath(); c.fill(); c.stroke();
+  }
+  function castShadow(c, P, end, s, shift) {                      // follows the wavy edge, and moves away from the paper as that lifts
+    var K = KIND[P.kind], w = K.w / 2 - 4, z = lift(P, 1), d = P === poster && !unpinned(P) && P.cut > 9 ? P.cut : 0, n = P.edge.length - 1;
+    [[1, .15], [.55, .15]].forEach(function (o) {
+      var ox = (5 + .24 * z) * o[0], oy = (7 + .32 * z) * o[0]; c.fillStyle = 'rgba(40,12,20,' + o[1] + ')'; c.beginPath(); c.moveTo(-w + 3 * o[0], 4 * o[0]); c.lineTo(w + 3 * o[0], 4 * o[0]);
+      c.lineTo(w * s + shift + ox, end - 4 + P.edge[n] - .8 * d + oy); if (d) c.lineTo(w * s + shift - 1.15 * d + ox, end - 4 + P.edge[n] + oy);
+      for (var i = n; i >= 0; i--) { var x = Math.min(K.w, i * 40) - K.w / 2; if (x < K.w / 2 - 1.15 * d || !d) c.lineTo(clamp(x, -w, w) * s + shift + ox, end - 4 + P.edge[i] + oy); }
+      c.closePath(); c.fill();
+    });
+  }
+  function drawPaper(c, P) {
+    var K = KIND[P.kind], w = K.w, h = K.h, W = w + PAD * 2, pop = P.pop || 1, im = flexC.canvas, y0 = unpinned(P) ? -14 : 0, st = (h + 20 - y0) / ROWS, out = [], y = y0, pz = 0, over = Math.min(4, 2 / (P.s * pop)), i, z, k, s, sl;      // rows overlap by two screen pixels, or the background shines through between them
+    flex(P);
+    c.save(); c.translate(P.x, P.y); c.rotate(P.a); c.scale(P.s * pop, P.s * P.fy * pop); c.translate(w / 2 - P.px, -P.py);
+    if (Math.abs(P.fy) < .7) {                                    // lying on the road or tumbling along it
+      castShadow(c, P, h, 1, 0); c.drawImage(im, 0, 0, W * 2, (h + PAD * 2) * 2, -W / 2, -PAD, W, h + PAD * 2); c.restore(); return;
+    }
+    for (i = 0; i <= ROWS; i++) {                                 // second pass: where every row ends up as the sheet leans toward us
+      z = lift(P, clamp((y0 + i * st) / h, 0, 1.06)); if (i) { sl = (z - pz) / st; y += st / Math.sqrt(1 + sl * sl); } pz = z;
+      out.push([y - .2 * z, 1 + .0011 * z, .1 * z]);
+    }
+    k = Math.round((h - y0) / st); castShadow(c, P, out[k][0], out[k][1], out[k][2]);
+    for (i = 0; i < ROWS; i++) {
+      s = (out[i][1] + out[i + 1][1]) / 2;
+      c.drawImage(im, 0, (PAD + y0 + i * st) * 2, W * 2, (st + over) * 2, -W / 2 * s + (out[i][2] + out[i + 1][2]) / 2, out[i][0], W * s, (out[i + 1][0] - out[i][0]) * (1 + over / st));
+    }
+    c.restore();
+  }
+  function nail(c, P, u, v) { var o = spot(P, u, v), r = 5 * U; c.fillStyle = '#2b181a'; c.beginPath(); c.arc(o.x, o.y, r, 0, 7); c.fill(); c.fillStyle = '#d99a63'; c.beginPath(); c.arc(o.x - r * .28, o.y - r * .3, r * .36, 0, 7); c.fill(); }
+  function peg(c, P, u) {
+    var o = spot(P, u, HK.pin); c.save(); c.translate(o.x, o.y); c.rotate(P.a); c.fillStyle = '#e9b87c'; c.strokeStyle = INK; c.lineWidth = 1.2;
+    c.beginPath(); c.rect(-4.5, -8, 9, 24); c.fill(); c.stroke(); c.fillStyle = INK; c.fillRect(-4.5, 1.5, 9, 2.2); c.restore();
+  }
+
+  // ---------- Shots, scraps, smoke and stamps ----------
+  var fxCv = $('fx'), wantC, fxC, act = null, poster = null, under = null, big = null, loose = [], bursts = [], bits = [], vents = [], puffs = [], slams = [], shake = 0;
+  var SMOKE = puffOf('255,248,232', '250,236,214', .9), DUST = puffOf('238,196,150', '228,178,134', .85);
+  function puffOf(a, b, k) {                                      // one soft puff, reused at every size
+    var c = offscreen(64, 64, 1), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(' + a + ',' + k + ')'); g.addColorStop(.48, 'rgba(' + b + ',.42)'); g.addColorStop(1, 'rgba(' + b + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); return c.canvas;
+  }
+  function scraps(x, y, n, speed, cols) {
+    if (CALM) return;
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.3, v = speed * (.35 + Math.random()); bits.push({ x: x, y: y, vx: Math.cos(a) * v + 30, vy: Math.sin(a) * v - speed * .35, w: (3 + Math.random() * 6) * U, h: (2 + Math.random() * 4) * U, a: a, va: (Math.random() - .5) * 16, t: 0, life: .8 + Math.random() * .9, c: cols[i % cols.length] }); }
+  }
+  var SCRAP = ['#f7e3b8', '#d9ab73', '#fff3d6', '#8a5730'], INKRED = ['#b5201a', '#8f1712'];
+  function dustRing(P) {
+    if (CALM) return; var K = KIND[P.kind];
+    [[.04, .08], [.96, .08], [.02, .6], [.98, .6], [.12, 1], [.5, 1.02], [.88, 1]].forEach(function (o) { var s = spot(P, K.w * o[0], K.h * o[1]); puffs.push({ x: s.x, y: s.y, t: 0, r: 7 * U, a: .8, d: Math.random() * 6, k: 1.4, dust: true }); });
+  }
+  function hit(P, u, v) {
+    var i = P.holes.length % 3, o = spot(P, u, v);
+    P.holes.push({ x: u, y: v, i: i, r: [.3, 2.2, 4.1][i], t: T }); P.dead = true; P.flat = null;
+    P.vz += 330; P.va += 1.1 * (i % 2 ? 1 : -1);
+    if (!CALM) { bursts.push({ x: o.x, y: o.y, s: 1.02 * U, r: i * 1.3, t: 0 }); vents.push({ P: P, u: u, v: v, t: 0, n: 0 }); shake = 6; gust = Math.max(gust, .5); }
+    scraps(o.x, o.y, 16, 240 * U, SCRAP);
+    if (!girlStill) blinkAt = earAt = T;                          // she flinches
+    if (!i && !CALM) flock(8, G.perch[0], G.perch[1], 70, -46, 170);      // and the birds are off
+  }
+  function drawFx(c, dt) {
+    vents = vents.filter(function (o) {
+      o.t += dt; if (o.t > 1.5 || o.P.how) return false;
+      if (o.t > o.n) { o.n += .085; var s = spot(o.P, o.u, o.v); puffs.push({ x: s.x, y: s.y, t: 0, r: (3 + Math.random() * 2) * U, a: .62 * (1 - o.t / 1.7), d: Math.random() * 6 }); } return true;
+    });
+    puffs = puffs.filter(function (o) {
+      o.t += dt; if (o.t > 1.3) return false; o.x += (10 + 26 * wind) * dt + Math.sin(o.t * 5 + o.d) * .4; o.y -= 34 * U * dt;
+      var d = (o.r + 15 * o.t) * (o.k || 1); c.globalAlpha = o.a * (1 - o.t / 1.3); c.drawImage(o.dust ? DUST : SMOKE, o.x - d, o.y - d, d * 2, d * 2); return true;
+    });
+    c.globalAlpha = 1;
+    bits = bits.filter(function (o) {
+      o.t += dt; if (o.t > o.life) return false;
+      o.vy += (o.tape ? 1500 : 430) * dt; o.vx += (70 * wind - o.vx * 1.1) * dt; o.vy *= 1 - .9 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.va * dt;
+      c.save(); c.globalAlpha = clamp((o.life - o.t) * 5, 0, 1); c.translate(o.x, o.y); c.rotate(o.a);
+      if (o.tape) { c.scale(1, Math.cos(o.t * 7)); drawTape(c, o.tape); } else { c.scale(1, Math.cos(o.t * 11 + o.va)); c.fillStyle = o.c; c.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); }
+      c.restore(); return true;
+    });
+    bursts = bursts.filter(function (o) {
+      var f = o.t; o.t += dt; if (f > .2) return false;
+      var first = f < .085, im = first ? WP.burst0 : WP.burst1, s = o.s * (first ? .8 + f * 5 : 1.0 + (f - .085) * 3.4) * 240;
+      c.save(); c.translate(o.x, o.y); c.rotate(o.r); c.globalAlpha = first ? 1 : clamp(1.25 - (f - .085) * 8, 0, 1); if (ok(im)) c.drawImage(im, -s / 2, -s / 2, s, s); c.restore(); return true;
+    });
+    slams = slams.filter(function (o) {                           // tape and stamp come down hard
+      o.t += dt; var P = o.P, m = KIND[P.kind][o.what], k = CALM ? 0 : clamp(1 - o.t / .13, 0, 1), s = spot(P, m[0], m[1]), z = P.s * (1 + 1.25 * k * k);
+      if (k > 0) { c.save(); c.translate(s.x, s.y); c.rotate(P.a + m[2]); c.scale(z, z); c.globalAlpha = 1 - k * .75; (o.what === 'tape' ? drawTape : drawStamp)(c, m[3]); c.restore(); return true; }
+      P[o.what] = true; P.flat = null; P.vz -= 150;
+      if (o.what === 'stamp') { shake = Math.max(shake, 3.4); scraps(s.x, s.y, 9, 190 * U, INKRED); }
+      return false;
+    });
+  }
+
+  // ---------- What a poster does ----------
+  function hang(item) {                                           // slapped on, then nailed (or pegged to the wire)
+    var P = poster = paper(PS.kind, item); P.s = PS.s; P.a = P.rest = PS.a; P.wire = !!G.line; P.x = PS.x; P.y = PS.y; P.py = HK.pin; hold(P, HK.w / 2, HK.h / 2);
+    P.landing = true; P.eyeAt = T + 3; P.eyes = []; turnAt = T + 9;
+    $('justdone').textContent = 'Now playing: ' + item.name + ' ' + item.detail;
+  }
+  function tape(P) { slams.push({ P: P, what: 'tape', t: 0 }); }
+  function letGo(P) {                                             // comes off, drops to the road and blows away along it
+    if (P === poster) poster = null; if (CALM) return;
+    hold(P, KIND[P.kind].w / 2, KIND[P.kind].h / 2); P.how = 'road'; P.slack = 1.6; P.t = 0; P.y0 = P.y; P.a0 = P.a; P.v = 40; loose.push(P);
+  }
+  function drift(P, dt) {
+    P.t += dt;
+    if (P.how === 'road') {
+      var mid = G.road + G.roadH * .5, fall = Math.sqrt(2 * Math.max(10, mid - P.y0) / 1500), k = P.t / fall;
+      if (k < 1) { P.y = P.y0 + (mid - P.y0) * k * k; P.fy = 1 - (1 - PS.flat) * ease(k); P.a = P.a0 + .05 * ease(k); P.x += P.v * dt; P.z = 14 * k; }
+      else {
+        if (!P.down) { P.down = true; for (var i = 0; i < 12; i++) puffs.push({ x: P.x + (i - 5.5) * 46 * PS.s + Math.random() * 8, y: mid + (8 + Math.random() * 14) * U, t: Math.random() * .2, r: (13 + Math.random() * 12) * U, a: .5, d: i, dust: true }); }
+        var f = (P.t - fall) * 7; P.v += 1500 * dt; P.x += P.v * dt; P.fy = PS.flat * Math.cos(f) * (1 + .25 * Math.sin(f)); P.y = mid - Math.abs(Math.sin(f * .5)) * 22 * U; P.a = .05 * Math.cos(f * .6); P.z = 10 * Math.sin(f);
+      }
+      return P.x < G.W + 340;
+    }
+    if (P.how === 'swing') { P.va += (13 * Math.cos(P.a) - 1.1 * P.va) * dt; P.a += P.va * dt; return true; }      // hanging by one nail
+    P.vy += 2300 * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.a += P.va * dt; return P.y < G.H + 420;                // and none
+  }
+  var GLANCES = [[-1, .6, 1, .55], [1, .7], ['shut', .12], ['shut', .12, 'open', .16, 'shut', .1]];
+  function idle(P) {                                              // the outlaw blinks, or checks who's coming
+    if (CALM || T < P.eyeAt) return;
+    if (!P.eyes.length) {
+      if (P.look != null) { P.look = P.flat = null; P.eyeAt = T + 2.5 + Math.random() * 5; return; }
+      P.eyes = GLANCES[Math.floor(Math.random() * GLANCES.length)].slice();
+    }
+    P.look = P.eyes.shift(); P.eyeAt = T + P.eyes.shift(); P.flat = null;
+  }
+
+  // ---------- The show ----------
+  var held = null, playing = [], turnAt = 0;
+  function play(steps) { act = { t: 0, i: 0, steps: steps }; }
+  function look(to) { return function () { big.look = to; big.flat = null; }; }
+  function shoot(u, v) { return function () { hit(big, u, v); }; }
+  function showdown(e) {
+    play([
+      [0, function () { jump(e); }],
+      [.66, look(-1)], [1.04, look(1)], [1.38, look(0)],
+      [1.6, shoot(117, 64)], [1.85, shoot(250, 89)], [2.19, shoot(540, 223)],
+      [2.8, function () {                                          // stamped: the count goes up
+        slams.push({ P: big, what: 'stamp', t: 0 });
+        replay(numEl, 'bump', 720); replay($('glow'), 'flare', 3200); replay(charEl, 'cheer', 960);
+        if (held) showTotal(held.n - jdQueue.length);
+      }],
+      [5.8, function () {                                          // the right nail gives way, and then the left one
+        var P = big, o = spot(P, 540, 14); big = null; if (CALM) return;
+        P.how = 'swing'; P.slack = 1.4; P.t = 0; P.va = .3; loose.push(P); scraps(o.x, o.y, 6, 150 * U, SCRAP);
+      }],
+      [6.22, function () { loose.forEach(function (P) { if (P.how === 'swing') { hold(P, 280, 122); P.how = 'drop'; P.vx = 60; P.vy = 120; } }); }],
+      [6.4, function () {                                          // the name joins "Recently completed", first in line
+        if (!held) return; var list = held.list.slice(jdQueue.length);
+        track.classList.add('swap'); setTimeout(function () { setTicker(list, true); rewindRoad(); track.classList.remove('swap'); }, 300);
+      }],
+      [6.6, function () { if (jdQueue.length) finish(); else if (!poster && playing[0]) hang(playing[0]); }],
+      [7.0, function () { if (poster && !poster.tape) tape(poster); }], [7.9, finish]
+    ]);
+  }
+  function jump(e) {                                              // off the wall and up close; an order that wasn't hanging comes out of nowhere
+    var K = KIND.big, B = big = paper('big', e), up = poster && poster.item.name === e.name, P = up ? poster : { x: PS.x, y: PS.y, px: HK.w / 2, py: HK.pin, s: PS.s, a: PS.a, fy: 1 }, o = spot(P, HK.w / 2, HK.h / 2);
+    B.from = { x: o.x, y: o.y, s: up ? PS.s / BG.s : .2, fy: up ? HK.h / K.h : 1, a: up ? 0 : -.5 }; B.fly = 0; B.slack = 1.6; B.s = .01; B.rest = BG.a; B.look = 0;
+    if (!up) return;
+    if (P.tape && !CALM) { var t = spot(P, HK.tape[0], HK.tape[1]); bits.push({ x: t.x, y: t.y, vx: -260, vy: -190, a: HK.tape[2], va: -5, t: 0, life: 1, tape: HK.tape[3] * PS.s }); }
+    poster = null;
+  }
+  function finish() { act = null; if (jdQueue.length) return nextJustDone(); jdBusy = false; held = null; settle(); }
+  function settle() {                                             // the poster follows the 🟨 in the sheet
+    if (act || jdBusy) return;
+    if (poster ? playing.some(function (e) { return same(e, poster.item); }) : !playing.length) return;
+    var d = poster ? .55 : .02; if (poster) letGo(poster); if (!playing.length) $('justdone').textContent = '';
+    play([[d, function () { if (playing[0]) hang(playing[0]); }], [d + .4, function () { if (poster) tape(poster); }], [d + 1.2, finish]]);
+  }
+  function takeTurns() {                                          // more than one 🟨: the posters take turns, each nailed over the last
+    var i = 0; playing.forEach(function (e, k) { if (same(e, poster.item)) i = k; });
+    under = poster; hang(playing[(i + 1) % playing.length]); poster.tape = true;
+  }
+
+  // ---------- Drawing ----------
+  onFit.push(function () {
+    wantC = sheet($('want'), PS.x - HK.w / 2 * PS.s - 26, PS.y - (HK.pin + 14) * PS.s, HK.w * PS.s + 52, (HK.h + 52) * PS.s);
+    fxC = sheet(fxCv, -SLIDE, 0, G.W, G.H, Math.min(Q, 1.5)); fxCv.style.left = '0px';
+    if (CHATSPACE) { fxC.beginPath(); fxC.rect(SLIDE ? -20 : 0, 0, SLIDE ? 600 : 577, G.H); fxC.rect(-SLIDE, 748, G.W, G.H - 748); fxC.clip(); }     // nothing crosses the chat space
+  });
+  if (document.fonts) Promise.all([slab(30), 'italic 900 19px Texturina', plain(18), heavy(18)].map(function (f) { return document.fonts.load(f); })).then(reprint, reprint);
+  function drawWanted(dt) {
+    if (act) { act.t += dt; while (act && act.i < act.steps.length && act.t >= act.steps[act.i][0]) act.steps[act.i++][1](); }
+    else if (poster && playing.length > 1 && T > turnAt) takeTurns();
+    var live = act || under || loose.length || bits.length || puffs.length || bursts.length || slams.length, c = live ? fxC : wantC;
+    if (live || !fxCv.hidden) fxC.wipe();
+    fxCv.hidden = !live; wantC.wipe();
+    if (under) drawPaper(c, under);
+    if (poster) {
+      var P = poster;
+      if (P.landing) {
+        var f = CALM ? 1 : clamp(P.t / .15, 0, 1); P.pop = 1 + .3 * (1 - f) * (1 - f); P.t += dt;
+        if (f >= 1) { if (!CALM && !under) shake = Math.max(shake, 2); P.landing = false; P.pop = 1; under = null; hold(P, HK.w / 2, HK.pin); P.y = PS.y; P.vz += 150; if (P.wire) wireV += 26; dustRing(P); }
+      } else { if (P.wire) P.y = PS.y + (wireLoad - 1) * G.line.dip; sway(P, dt); if (!act) idle(P); }
+      drawPaper(c, P); if (P.wire) { peg(c, P, 13); peg(c, P, HK.w - 12); } else { nail(c, P, 20, HK.pin); nail(c, P, HK.w - 20, HK.pin); }
+    }
+    loose = loose.filter(function (P) { if (!drift(P, dt)) return false; drawPaper(c, P); if (P.how === 'swing') nail(c, P, P.px, P.py); return true; });
+    if (big) {
+      var B = big, F = B.from;
+      if (B.fly != null) {
+        B.fly += dt; var t = CALM ? 1 : clamp(B.fly / .27, 0, 1), g = 1 - Math.pow(1 - t, 2.4), arc = Math.sin(t * Math.PI);
+        B.x = F.x + (BG.x - F.x) * g; B.y = F.y + (BG.y - F.y) * g - arc * 34 * U; B.s = BG.s * (F.s + (1.09 - F.s) * g); B.fy = F.fy + (1 - F.fy) * g; B.a = BG.a * g + F.a * (1 - g) - arc * .05;
+        if (t >= 1) { B.x = BG.x; B.y = BG.y; B.s = BG.s; B.a = BG.a; B.fy = 1; B.fly = null; B.slack = .9; B.vz += 220; if (!CALM) shake = 3; hold(B, 20, 14); dustRing(B); }
+      } else sway(B, dt);
+      drawPaper(c, B); if (B.fly == null) { nail(c, B, 20, 14); nail(c, B, 540, 14); }
+    }
+    if (live) drawFx(fxC, dt);
+    if (shake > .25) { $('stage').style.transform = 'scale(var(--fit)) translate(' + ((Math.random() * 2 - 1) * shake).toFixed(2) + 'px,' + ((Math.random() * 2 - 1) * shake * .7).toFixed(2) + 'px)'; shake *= Math.exp(-dt * 11); }
+    else if (shake) { shake = 0; $('stage').style.transform = ''; }
+  }
 
   // ================= START =================
   fitStage();
   fitSign();
-  var demoQ = (p.get('demo') || '').match(/^queue(\d+)$/);      // ?demo=queue5 shows a made-up queue
+  var demoQ = (p.get('demo') || '').match(/^queue(\d+)$/);      // ?demo=queue5 shows a made-up queue and poster
   if (demoQ) {
     var sample = ['Fengshui|RAKUN VIP [15/01/2027]', 'Beyy|TOA 3.8', 'Navielle|RAKUN [20/12/2026]', 'Herii Kurogane|Matrix 3.8 + TOA 3.8 setelah maintenance selesai',
       'Rover|WHIWA', 'Kurozane|Hologram 3.8', 'Aalto|TOA 3.8', 'Calcharo|Matrix', 'Jiyan|RAKUN VIP [01/02/2027]'];
@@ -863,6 +1154,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
       showTotal(374);
       setTicker(sample.map(function (r) { var a = r.split('|'); return { name: a[0], detail: a[1] }; }), true);
       renderBoard({ queue: demoRows.slice(1), preorder: demoRows.slice(0, 1), price: ['VIP Matrix : 15K', 'VIP TOA / WHIWA : 10K'] });
+      playing = [{ name: 'Rover', detail: 'TOA 4.0' }]; settle();
     });
   } else if (SHEET.toLowerCase() !== 'off') {
     loadSheet();

@@ -20,7 +20,8 @@
     &pricenote=TEXT    line under the total (default "Pricelist lengkap di bio")
     &free=A|B          free services page (default "Matrix Aste Only|TOA / WHIWA")
     &lightning=off|full  &char=off  &charvid=off  &petals=off|many  &strings=on  &circuit=off  &convenes=off|N
-    &sheet=ID&gid=TAB  &refresh=SECONDS
+    &sheet=ID&gid=TAB  &refresh=SECONDS  &demo=done (shows "Now playing" and "Completed" with a made-up order)
+  In the sheet: 🟨 in a row = the account being played now, ✅ = completed.
 */
 :root {
   /* Yinlin palette, flattened: wine-black card, crimson, electro violet, paper white */
@@ -417,7 +418,7 @@ body.backdrop::before { opacity: .55; }
   transform-origin: 50% 100%;
   animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both, breathe 6s 1.4s ease-in-out infinite;
 }
-.char.cheer canvas, .char.cheer img.still { animation: cheer .9s ease-out; }
+.char.cheer canvas, .char.cheer img.still { animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both, cheer .9s ease-out; }
 .char canvas { animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes charIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes breathe { 50% { transform: translateY(-3px); } }
@@ -434,7 +435,7 @@ body.backdrop::before { opacity: .55; }
   filter: drop-shadow(0 0 10px rgba(0, 0, 0, .6));
   transform-origin: 50% 100%; animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both;
 }
-.char.vid.cheer video { animation: cheer .9s ease-out; }
+.char.vid.cheer video { animation: charIn 1s .4s cubic-bezier(.2, .8, .2, 1) both, cheer .9s ease-out; }
 
 /* Placement: behind the left block (badge, order total, pricelist), dimmed so the text stays readable */
 .char { position: absolute; left: 70px; bottom: 48px; width: 240px; height: 230px; margin: 0; z-index: 2; opacity: .72; }  /* raised so her face sits above the badge */
@@ -510,6 +511,37 @@ body.backdrop::before { opacity: .55; }
   content: ""; position: absolute; left: -6px; right: -6px; bottom: 2px; height: 16px;
   background: radial-gradient(60% 100% at 50% 100%, rgba(216, 67, 79, .32), transparent 75%);
 }
+
+/* ---------- Now playing: the order marked 🟨 in the sheet ---------- */
+/* Stands in the place of the pulls while an order is marked; without a 🟨 the pulls come back.
+   It is exactly as tall as the pulls and their label together, so nothing around it moves. */
+.play, .info.playing .lbl.pulls, .info.playing .convenes { display: none; }
+.info.playing .play {
+  position: relative; flex: none; height: 112px; margin-top: -24px; min-width: 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: 14px;
+}
+.play, .convenes, .info .lbl.pulls { transition: opacity .28s ease, transform .28s ease, color .5s ease, text-shadow .5s ease; }
+.info.swap .play, .info.swap .convenes, .info.swap .lbl.pulls { opacity: 0; transform: translateY(5px); }
+.info.wait .convenes, .info.wait .lbl.pulls { opacity: 0; }      /* until the sheet has answered once */
+.ptag {
+  grid-area: 1 / 1; position: relative; z-index: 1; white-space: nowrap; text-align: center;
+  font: 800 20px/1 var(--body); font-style: normal; letter-spacing: .1em; text-transform: uppercase;
+  color: #0a0a0a; background: var(--accent); border-radius: 999px; padding: 7px 15px 6px; box-shadow: 0 0 18px rgba(216, 67, 79, .4);
+}
+.play.done .ptag { background: var(--spark); box-shadow: 0 0 26px rgba(216, 67, 79, .85); }
+.pdet { grid-area: 1 / 2; position: relative; z-index: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font: 700 27px/1.2 var(--body); color: var(--ink); white-space: nowrap; }
+.pdet span { min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: opacity .25s ease; }
+.pdet span.swap { opacity: 0; }
+.pdet .rk { font-size: .72em; padding: .32em .6em .24em; }
+.pname { grid-area: 2 / 1 / 3 / -1; justify-self: start; position: relative; z-index: 1; font: 800 78px/.98 var(--display); color: var(--ink-strong); white-space: nowrap; }
+.pname.shine {                        /* a light runs over the name once */
+  color: transparent; background: linear-gradient(105deg, #fff 44%, var(--accent) 50%, #fff 56%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text;
+  animation: shine 1.1s .9s ease-in-out both;
+}
+@keyframes shine { to { background-position: 0 0; } }
+.pwave { position: absolute; left: -20px; top: -20px; width: calc(100% + 40px); height: calc(100% + 40px); pointer-events: none; }
+.track { transition: opacity .28s ease; }
+.track.swap, .track.hush { opacity: 0; }
 
 /* ---------- Effects ---------- */
 .anchor { position: absolute; top: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -645,6 +677,14 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 56%, transparent 86%), linear-gradient(90deg, transparent 0, #000 20%, #000 74%, transparent 90%);
   mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 56%, transparent 86%), linear-gradient(90deg, transparent 0, #000 20%, #000 74%, transparent 90%);
 }
+/* now playing, portrait: full width, then with the chat space */
+body.portrait .info.playing .play { height: 176px; margin-top: -8px; column-gap: 20px; }
+body.portrait .ptag { font-size: 30px; padding: 10px 22px 9px; }
+body.portrait .pdet { gap: 14px; }
+body.portrait .pdet .rk { font-size: .72em; padding: .32em .6em .24em; }
+body.chatspace .info.playing .play { height: 140px; margin: -8px 0 -3px; column-gap: 13px; }
+body.chatspace .ptag { font-size: 23px; padding: 8px 15px 7px; letter-spacing: .08em; }
+body.chatspace .pdet { gap: 10px; }
 </style>
 </head>
 <body>
@@ -670,7 +710,7 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
 
     <div class="divider"></div>
 
-    <div class="info">
+    <div class="info wait">
       <div class="top" id="top" hidden>
         <div class="name" id="name">Your Channel</div>
         <div class="tag" id="tag">Exploring</div>
@@ -678,6 +718,12 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
       <span class="lbl pulls" id="lblPulls">Recent Pulls</span>
       <div class="convenes" id="convenes">
         <div class="avwrap"><div class="avtrack" id="avtrack"></div></div>
+      </div>
+      <div class="play" id="play">
+        <canvas class="pwave" id="pwave" aria-hidden="true"></canvas>
+        <i class="ptag" id="ptag"></i>
+        <div class="pdet" id="pdet"></div>
+        <b class="pname" id="pname"></b>
       </div>
       <div class="tickrow">
         <span class="lbl legend" id="lblDone">Recently Completed</span>
@@ -850,8 +896,14 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
   function setTicker(items) {
     var key = JSON.stringify(items);
     if (key === tickerKey) return;           // unchanged: don't restart the scroll
-    tickerKey = key;
+    var first = !tickerKey; tickerKey = key;
+    if (first) return fillTicker(items);
+    track.classList.add('swap');             // fade out, change, fade in
+    setTimeout(function () { if (key === tickerKey) { fillTicker(items); track.classList.remove('swap'); } }, 300);
+  }
+  function fillTicker(items) {
     track.textContent = '';
+    track.style.animation = 'none'; void track.offsetWidth; track.style.animation = '';      // start again with the newest name
     for (var r = 0; r < 2; r++) {
       items.forEach(function (it) {
         var s = document.createElement('span');
@@ -896,7 +948,7 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
   var boardKey = '';
 
   function parseEntry(s) {
-    var t = s.replace(/^[\s\-–•]+/, '').replace(/✅/g, '').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
+    var t = s.replace(/^[\s\-–•]+/, '').replace(/(?:✅|🟨)\uFE0F?/g, '').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
     var m = t.match(/^(.*?)\s*\((.*)\)\s*$/);
     return m ? { name: m[1].trim(), detail: m[2].trim() } : { name: t, detail: '' };
   }
@@ -914,6 +966,8 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
     t.textContent = info.vip ? 'Rakun VIP' : 'Rakun';
     return t;
   }
+  // "PO VIP Matrix 4.1" -> "VIP Matrix 4.1"
+  function dropPO(detail) { return detail.replace(/^\s*pre\s*-?\s*order\b\s*:?\s*|^\s*po\b\s*:?\s*/i, ''); }
   function splitKV(line) {
     var i = line.indexOf(':');
     return i < 0 ? { k: line.trim(), v: '' } : { k: line.slice(0, i).trim(), v: line.slice(i + 1).trim() };
@@ -979,7 +1033,7 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
   function queueRow(r, n) {
     var rk = rakunInfo(r.detail);
     var det = rk ? rk.rest : r.detail;
-    if (r.po) det = det.replace(/^\s*pre\s*-?\s*order\b\s*:?\s*|^\s*po\b\s*:?\s*/i, '');
+    if (r.po) det = dropPO(det);
     var el = li(r.name, det);
     if (rk) el.insertBefore(rakunTag(rk), el.querySelector('.k').nextSibling);
     if (r.po) {
@@ -1088,33 +1142,219 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
     }, 300);
   }, 4500);
 
-  var lastDone = null, queueLoad = 0;
+  // ---------- Now playing ----------
+  // The order marked 🟨 in the sheet, big, in the place of the pulls. More than one 🟨: they take turns. None: the pulls come back.
+  // When it gets its ✅ the wave beside the name gathers into a check mark; after that the next 🟨 comes up.
+  var infoEl = document.querySelector('.info'), playEl = document.getElementById('play');
+  var ptag = document.getElementById('ptag'), pdet = document.getElementById('pdet'), pname = document.getElementById('pname');
+  var playing = [], shown = null, shownDone = false, spotBusy = false, spotJob = 0, turnAt = 0, demoItem = null, TURN_MS = 9000, detText = '', detParts = null, detPart = 0;
+  // largest name; the order text beside the tag: largest, smallest, and the size when it is shown in parts
+  var SPOT = CHATSPACE ? { max: 88, gap: 5, det: [28, 19, 23], room: 100 } : PORTRAIT ? { max: 124, gap: 8, det: [44, 30, 38], room: 160 } : { max: 78, gap: 2, det: [27, 20, 24], room: 110 };
+  var ruler = document.createElement('canvas').getContext('2d');
+  function same(a, b) { return !!a && !!b && a.name === b.name && a.detail === b.detail; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  function mix(a, b, k) { return a + (b - a) * k; }
+
+  function fillSpot(e, done) {
+    shown = e; shownDone = !!done; turnAt = Date.now() + TURN_MS;
+    playEl.classList.toggle('done', shownDone);
+    pname.classList.remove('shine');
+    ptag.style.minWidth = ''; ptag.textContent = 'Now playing';
+    ptag.style.minWidth = ptag.offsetWidth + 'px';               // so the detail doesn't jump when the tag changes to "Completed"
+    if (done) ptag.textContent = 'Completed';
+    pdet.textContent = '';
+    var rk = rakunInfo(e.detail), det = rk ? rk.rest : e.detail;
+    if (rk) pdet.appendChild(rakunTag(rk));
+    if (det) pdet.appendChild(document.createElement('span'));
+    detText = det || '';
+    fitSpot();
+    if (done && !spotR) ptag.textContent = '\u2713 Completed';     // no room for the wave: the tag carries the check mark
+  }
+  // The name as large as the space allows, on two lines if that makes it clearly larger; the wave gets the space that is left
+  function fitSpot() {
+    if (!shown || !playEl.offsetWidth) return;
+    var W = playEl.clientWidth, H = playEl.clientHeight, s = pdet.querySelector('span'), size, family = getComputedStyle(pname).fontFamily;
+    function over() {                                             // to a fraction of a pixel: even that much makes the browser cut the text off
+      if (!s) return false;
+      var r = document.createRange(); r.selectNodeContents(s);
+      return r.getBoundingClientRect().width > s.getBoundingClientRect().width + .02;
+    }
+    // the order text: one line, a little smaller if needed; if it is too long for that, parts of it take turns
+    if (s) s.textContent = detText; detParts = null;
+    for (size = SPOT.det[0]; pdet.style.fontSize = size + 'px', over() && size > SPOT.det[1];) size--;
+    if (over()) { pdet.style.fontSize = SPOT.det[2] + 'px'; detParts = inParts(detText, SPOT.det[2], s.clientWidth - 2); s.textContent = detParts[detPart = 0]; }
+    var top = Math.max(ptag.offsetHeight, pdet.offsetHeight) + SPOT.gap, room = H - top;
+    var words = shown.name.split(/\s+/), lines = [shown.name], two = null, wide = 1e9;
+    function em(t) { ruler.font = '800 100px ' + family; return ruler.measureText(t).width / 100; }
+    for (var c = 1; c < words.length; c++) {
+      var pair = [words.slice(0, c).join(' '), words.slice(c).join(' ')], w = Math.max(em(pair[0]), em(pair[1]));
+      if (w < wide) { wide = w; two = pair; }
+    }
+    var len = em(shown.name), px = Math.min(SPOT.max, room / .98, W / len), pairPx = two ? Math.min(SPOT.max, room / 2.06, W / wide) : 0;
+    if (pairPx > px * 1.2) { px = pairPx; len = wide; lines = two; }
+    // the wave goes beside the name; the name may get a little smaller for that, or a bit more if the first line has no room for it either
+    var end = ((pdet.lastChild || ptag).getBoundingClientRect().right - playEl.getBoundingClientRect().left) / fitScale + 18;
+    if (detParts) end = W;
+    var slim = (W - SPOT.room) / (len + .3); if (slim < px && slim > px * (W - end < 60 ? .8 : .9)) px = slim;
+    px = Math.floor(px);
+    pname.textContent = ''; pname.style.fontSize = px + 'px';
+    lines.forEach(function (l, k) { if (k) pname.appendChild(document.createElement('br')); pname.appendChild(document.createTextNode(l)); });
+    var x = len * px + px * .3, h = Math.min(room * .92, px * 1.1), mid = top + room / 2;
+    if (W - x < SPOT.room - 8) { x = end; h = ptag.offsetHeight; mid = h / 2; }
+    h = Math.min(h, (W - x) / 1.4);
+    spotR = W - x < 60 ? null : { x: x, w: W - x - 6, h: h, mid: mid };
+  }
+  function inParts(text, px, w) {                                 // breaks at " - " or a comma where it can, else between words
+    var parts = [], words, line, k, m;
+    ruler.font = '700 ' + px + 'px ' + getComputedStyle(pdet).fontFamily;
+    while (text) {
+      words = text.split(' '); line = words[0];
+      for (k = 1; k < words.length && ruler.measureText(line + ' ' + words[k]).width <= w; k++) line += ' ' + words[k];
+      if (k < words.length && (m = line.match(/^(.*\S)(?: [-–|]|,)(?: |$)/)) && m[1].length > line.length * .3) line = m[1];
+      parts.push(line); text = text.slice(line.length).replace(/^[\s\-–|,]+/, '');
+    }
+    return parts;
+  }
+  setInterval(function () {
+    if (!detParts || detParts.length < 2) return;
+    var parts = detParts, s = pdet.querySelector('span'); if (!s) return;
+    s.classList.add('swap');
+    setTimeout(function () { if (parts === detParts) s.textContent = parts[detPart = (detPart + 1) % parts.length]; s.classList.remove('swap'); }, 260);
+  }, 3000);
+  if (document.fonts) document.fonts.ready.then(fitSpot);
+  // no sheet to wait for, or no answer: show the pulls
+  setTimeout(function () { infoEl.classList.remove('wait'); }, /^off$/i.test(p.get('sheet') || '') || /^queue/.test(p.get('demo') || '') ? 0 : 3000);
+
+  function showSpot(e) {                                          // null: back to the pulls
+    var job = ++spotJob; shown = e; shownDone = false; turnAt = Date.now() + TURN_MS;
+    infoEl.classList.add('swap');
+    setTimeout(function () {
+      if (job !== spotJob) return;
+      infoEl.classList.toggle('playing', !!e); infoEl.classList.remove('swap');
+      if (e) { fillSpot(e); wave.born = performance.now(); wave.done = 0; glitch(pname, 0); glitch(ptag, 60); glitch(pdet, 140); }
+      if (activeLabel === 'pulls' && e) activate('done');
+    }, 280);
+  }
+  // After every look at the sheet, and after a celebration: the spot follows the 🟨
+  function settleSpot() {
+    infoEl.classList.remove('wait');
+    if (spotBusy || jdQueue.some(function (q) { return q.big; })) return;
+    var want = demoItem ? [demoItem] : playing;
+    if (shown ? !shownDone && want.some(function (e) { return same(e, shown); }) : !want.length) return;
+    showSpot(want[0] || null);
+  }
+  setInterval(function () {
+    if (playing.length < 2 || spotBusy || demoItem || Date.now() < turnAt) return;
+    var i = 0; playing.forEach(function (e, k) { if (same(e, shown)) i = k; });
+    showSpot(playing[(i + 1) % playing.length]);
+  }, 500);
+  function completeSpot(e) {
+    spotBusy = true;
+    var wait = same(e, shown) && !shownDone ? 0 : 1100;            // it wasn't up (several 🟨): show who it is first
+    if (wait) showSpot(e);
+    setTimeout(function () {
+      fillSpot(e, true); glitch(ptag, 0);
+      wave.done = performance.now(); void pname.offsetWidth; pname.classList.add('shine');
+    }, wait);
+    return wait;
+  }
+
+  // The wave: moves like a voice while the order is played. 'bars' (Zani) or 'strings' (Yinlin)
+  var WAVE = 'strings', spotR = null, wave = { born: 0, done: 0, kick: 0, last: 0 }, waveCv = document.getElementById('pwave'), wc = waveCv.getContext('2d');
+  var COLORS = ['#ff5a67', '#b98cff'], GLOW = 'rgba(185, 140, 255, .95)';
+  // colour, height, wavelength, speed, phase, thickness
+  var STRINGS = [['#d8434f', 1, 36, 5.2, 0, 3.4], ['#b98cff', .8, 25, -6.4, 2, 2.6], ['#f1e6ff', .5, 15, 8.3, 4, 1.7]];
+  var CHECK = [[0, .54], [.42, .96], [1.22, .04]], ARM = .33;      // the check mark's three points, and how far along it the middle one is
+  var calmWave = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('banner-strike', function () { if (!calmWave) wave.kick = 1; });      // lightning makes it jump
+  function onCheck(u) {
+    var a = u < ARM ? 0 : 1, k = a ? (u - ARM) / (1 - ARM) : u / ARM, q = CHECK[a], r = CHECK[a + 1];
+    return [mix(q[0], r[0], k), mix(q[1], r[1], k)];
+  }
+  function drawWave(now) {
+    requestAnimationFrame(drawWave);
+    if (now - wave.last < 32) return;                             // ~30 fps is plenty
+    var dt = Math.min(.1, (now - wave.last) / 1000), W = playEl.clientWidth, H = playEl.clientHeight; wave.last = now; wave.kick *= Math.pow(.12, dt);
+    if (!shown || !W) return;
+    var k = Math.min(2, (window.devicePixelRatio || 1) * fitScale), cw = Math.round((W + 40) * k), ch = Math.round((H + 40) * k);
+    if (waveCv.width !== cw || waveCv.height !== ch) { waveCv.width = cw; waveCv.height = ch; }
+    wc.setTransform(k, 0, 0, k, 20 * k, 20 * k); wc.clearRect(-20, -20, W + 40, H + 40);
+    var R = spotR; if (!R) return;
+    var t = calmWave ? 2 : now / 1000, d = wave.done ? (calmWave ? 9 : (now - wave.done) / 1000) : -1, u, m, c, x, y, h, i, n;
+    var amp = (calmWave ? 1 : ease((now - wave.born) / 900)) * (1 + .8 * wave.kick + (d >= 0 ? 1.2 * Math.sin(Math.PI * clamp(d / .7, 0, 1)) : 0));
+    var solid = d < 0 ? 0 : ease((d - 1) / .22), Ch = Math.min(R.h * .84, 92), Cx = R.x + 4, Cy = R.mid - Ch / 2;
+    var ink = wc.createLinearGradient(R.x, 0, R.x + (d > .7 ? Ch * 1.22 : R.w), 0); COLORS.forEach(function (q, j) { ink.addColorStop(j / (COLORS.length - 1), q); });
+    wc.lineCap = wc.lineJoin = 'round'; wc.globalAlpha = 1 - solid;
+    if (solid < 1 && WAVE === 'bars') {
+      wc.strokeStyle = ink; n = clamp(Math.floor(R.w / 9), 9, 64);
+      for (i = 0; i < n; i++) {
+        u = (i + .5) / n; m = d < 0 ? 0 : ease((d - .35 - .2 * u) / .45); c = onCheck(u);
+        h = Math.abs(Math.sin(t * 2.1 + i * .62) * Math.sin(t * 1.3 - i * .27 + 1.7)) * (.72 + .28 * Math.sin(t * 5.3 + i * 1.9));
+        h = R.h / 2 * Math.min(1, Math.pow(Math.sin(Math.PI * u), .55) * (.13 + .95 * h) * amp);
+        x = mix(R.x + u * R.w, Cx + c[0] * Ch, m); y = mix(R.mid, Cy + c[1] * Ch, m); h = mix(Math.max(1.5, h), Ch * .08, m);
+        wc.lineWidth = mix(4.4, Ch * .1, m); wc.beginPath(); wc.moveTo(x, y - h); wc.lineTo(x, y + h); wc.stroke();
+      }
+    } else if (solid < 1) {
+      STRINGS.forEach(function (s, j) {
+        wc.strokeStyle = s[0]; wc.beginPath();
+        for (i = 0, n = 80; i <= n; i++) {
+          u = i / n; m = d < 0 ? 0 : ease((d - .35 - .05 * j - .15 * u) / .45); c = onCheck(u);
+          h = R.h / 2 * Math.min(1.1, Math.pow(Math.sin(Math.PI * u), .8) * s[1] * amp) * Math.sin(u * R.w / s[2] - s[3] * t + s[4]) * (.7 + .3 * Math.sin(t * 1.7 + 5 * u + j));
+          if (wave.kick > .05) h += (Math.random() - .5) * R.h * .5 * wave.kick * Math.sin(Math.PI * u);
+          x = mix(R.x + u * R.w, Cx + c[0] * Ch, m); y = mix(R.mid + h, Cy + c[1] * Ch, m);
+          if (i) wc.lineTo(x, y); else wc.moveTo(x, y);
+        }
+        m = d < 0 ? 0 : ease((d - .5) / .45); wc.globalAlpha = (1 - solid) * .22; wc.lineWidth = mix(s[5] + 6, Ch * .2, m); wc.stroke();
+        wc.globalAlpha = 1 - solid; wc.lineWidth = mix(s[5], Ch * .12, m); wc.stroke();
+      });
+    }
+    if (solid > 0) {
+      wc.globalAlpha = solid; wc.strokeStyle = ink; wc.lineWidth = Ch * .17; wc.shadowColor = GLOW; wc.shadowBlur = (12 + 22 * Math.exp(-3 * Math.max(0, d - 1)) + 4 * Math.sin(t * 2.4)) * k;
+      wc.beginPath(); CHECK.forEach(function (q, j) { wc[j ? 'lineTo' : 'moveTo'](Cx + q[0] * Ch, Cy + q[1] * Ch); }); wc.stroke(); wc.shadowBlur = 0;
+    }
+    wc.globalAlpha = 1;
+  }
+  requestAnimationFrame(drawWave);
+
+  var lastDone = null, lastOpen = [], lately = [], queueLoad = 0;
 
   // ---------- New finished order: big strike, total pulses, "Just done" callout ----------
   var jdEl = document.getElementById('justdone');
   var jdQueue = [], jdBusy = false;
-  function celebrate(entries) {
+  // An order that was "Now playing" is completed right there; the others slide in over the ticker.
+  function celebrate(entries, before) {
     if (!entries.length) return;
+    function was(e) {
+      return before.some(function (x) { return same(x, e) || (x.name === e.name && !playing.some(function (y) { return same(x, y); })); });
+    }
+    entries.filter(was).forEach(function (e) { jdQueue.push({ e: e, big: true }); });
     // newest last in the sheet; show up to 3 one after another, the rest as "+N more"
-    var list = entries.slice(-3);
-    var extra = entries.length - list.length;
+    var rest = entries.filter(function (e) { return !was(e); }), list = rest.slice(-3);
+    var extra = rest.length - list.length;
     list.forEach(function (e, i) { jdQueue.push({ e: e, more: i === list.length - 1 ? extra : 0 }); });
     if (!jdBusy) nextJustDone();
   }
   function nextJustDone() {
     var item = jdQueue.shift();
-    if (!item) { jdBusy = false; return; }
+    if (!item || item.big) track.classList.remove('hush');
+    if (!item || !item.big) spotBusy = false;
+    if (!item) { jdBusy = false; settleSpot(); return; }
     jdBusy = true;
+    if (!item.big) settleSpot();
     document.dispatchEvent(new CustomEvent('banner-celebrate'));
     numEl.classList.remove('bump'); void numEl.offsetWidth; numEl.classList.add('bump');
-    jdEl.textContent = '';
+    if (item.big) { activate('done', 8000); setTimeout(nextJustDone, completeSpot(item.e) + 6400); return; }
+    jdEl.textContent = ''; jdEl.style.fontSize = '';
     var tag = document.createElement('i'); tag.textContent = 'Just completed'; jdEl.appendChild(tag);
     var b = document.createElement('b'); b.textContent = item.e.name; jdEl.appendChild(b);
     var rk = rakunInfo(item.e.detail), det = rk ? rk.rest : item.e.detail;
     if (rk) jdEl.appendChild(rakunTag(rk));
     if (det) { var em = document.createElement('em'); em.textContent = det; jdEl.appendChild(em); }
     if (item.more) { var m = document.createElement('em'); m.textContent = '+' + item.more + ' more'; jdEl.appendChild(m); }
-    jdEl.classList.add('show');
+    // a little smaller if the order would be cut off
+    for (var size = parseFloat(getComputedStyle(jdEl).fontSize), least = size * .68; em && em.scrollWidth > em.clientWidth && size > least;) jdEl.style.fontSize = --size + 'px';
+    jdEl.classList.add('show'); track.classList.add('hush');
     glitch(jdEl, 0);
     activate('done', 8000);
     setTimeout(function () {
@@ -1122,10 +1362,33 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
       setTimeout(nextJustDone, 600);
     }, 6000);
   }
-  // ?demo=done plays a fake celebration a few seconds after load (for checking the look)
+  // ?demo=done shows a made-up order as "Now playing" and completes it a few seconds later (for checking the look)
   if (p.get('demo') === 'done') setTimeout(function () {
-    celebrate([{ name: 'Rover', detail: 'TOA 3.8' }]);
-  }, 3000);
+    var e = playing[0] || { name: 'Rover', detail: 'TOA 4.0' };
+    demoItem = e; settleSpot();
+    setTimeout(function () { demoItem = null; celebrate([e], [e]); }, 6000);
+  }, 2500);
+
+  // The rows that got their ✅ since the last look. Orders aren't always finished in the order of the sheet, so this compares the
+  // two lists. If an old row was edited at the same moment, only the rows that were still open before count.
+  function newlyDone(done) {
+    var more = lastDone ? done.length - lastDone.length : 0, before = (lastDone || []).slice();
+    if (more <= 0) return [];
+    var fresh = done.filter(function (e) {
+      for (var i = 0; i < before.length; i++) if (same(before[i], e)) { before.splice(i, 1); return false; }
+      return true;
+    }), were = fresh.filter(function (e) { return lastOpen.indexOf(e.name) >= 0; });
+    return (fresh.length > more && were.length ? were : fresh).slice(-more);
+  }
+  // The 10 newest, latest first: what was finished while this page was open, then the rows from the bottom of the sheet up
+  function newestDone(done) {
+    var rest = done.slice(), top = [];
+    for (var i = lately.length; i--;) {
+      for (var j = rest.length - 1; j >= 0 && !same(rest[j], lately[i]);) j--;
+      if (j >= 0) top.push(rest.splice(j, 1)[0]); else lately.splice(i, 1);      // its tick was taken away again
+    }
+    return top.concat(rest.reverse()).slice(0, 10);
+  }
 
   function applySheet(res) {
     var rows = ((res && res.table && res.table.rows) || []).map(function (r) {
@@ -1135,27 +1398,34 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
     var colB = rows.map(function (r) { return r[1] || ''; })
       // column B holds the pre-orders; skip its labels ("Pre Order:", "Kandidat" markers)
       .filter(function (s) { return s && !/^(pre\s*-?\s*order\s*:?|kandidat)$/i.test(s); });
+    if (!colA.length) return;          // an empty answer (a hiccup at Google): keep what is on screen
     var price = (colA[0] || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
     var stats = (colA[1] || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-    var items = colA.slice(2);
-    var done = items.filter(function (s) { return s.indexOf('✅') >= 0; }).map(parseEntry);
-    var pending = items.filter(function (s) { return s.indexOf('✅') < 0; }).map(parseEntry);
-    var preorder = colB.map(parseEntry);
+    // ✅ anywhere in a row: finished. 🟨 anywhere in a row, queue or pre-order: the account being played right now.
+    function order(s) { var e = parseEntry(s); e.detail = dropPO(e.detail); return e; }
+    function has(mark, yes) { return function (s) { return (s.indexOf(mark) >= 0) === yes; }; }
+    var items = colA.slice(2), done = colB.concat(items).filter(has('✅', true)).map(order);
+    var open = items.filter(has('✅', false)), booked = colB.filter(has('✅', false)), before = playing, fresh = [];
+    playing = open.concat(booked).filter(has('🟨', true)).map(order).filter(function (e) { return e.name; });
+    var pending = open.filter(has('🟨', false)).map(parseEntry), preorder = booked.filter(has('🟨', false)).map(parseEntry);
 
     // New ✅ rows since the last refresh -> celebrate them (not on the first load)
     // (an empty answer from Google is ignored, so a hiccup can't replay every order as "new")
     if (done.length) {
-      if (lastDone !== null && done.length > lastDone) celebrate(done.slice(lastDone));
-      lastDone = done.length;
+      fresh = newlyDone(done); lately = lately.concat(fresh); lastDone = done;
+      lastOpen = open.concat(booked).map(function (s) { return parseEntry(s).name; });
     }
     queueLoad = pending.length + preorder.length;
     document.dispatchEvent(new CustomEvent('banner-queue', { detail: { load: queueLoad } }));
 
     if (done.length) {
       setStats([{ n: done.length, label: 'Orders' }]);   // total finished rows (✅)
-      setTicker(done.slice(-10).reverse());   // 10 newest; newest rows are at the bottom of the sheet
+      setTicker(newestDone(done));
     }
     renderBoard({ queue: pending, preorder: preorder, price: price, stats: stats });
+    celebrate(fresh, before);
+    settleSpot();
+    placeBits();                       // the badge has moved up to make room for the count: she moves with it
   }
 
   // Finished-order counter: rotates Orders -> Hologram -> TOA -> WHIWA -> Matrix -> Other
@@ -1548,7 +1818,7 @@ body.chatspace .char canvas, body.chatspace .char img.still, body.chatspace .cha
         // top left: along the top, steps down, runs on
         { d: 'M8 9 H40 L49 18 H66', end: [66, 18] },   // stops before the character behind the left block
         // top middle: short run with a node at each end
-        { d: 'M' + Math.round(W * .42) + ' 18 L' + Math.round(W * .42 + 9) + ' 9 H' + Math.round(W * .56), start: [Math.round(W * .42), 18], end: [Math.round(W * .56), 9] },
+        { d: 'M' + Math.round(W * .42) + ' 9 H' + Math.round(W * .56), start: [Math.round(W * .42), 9], end: [Math.round(W * .56), 9] },
         // top right: along the top, follows the clipped corner, drops down the right edge
         { d: 'M' + (W - 470) + ' 9 H' + (W - 33) + ' L' + (W - 9) + ' 33 V96', start: [W - 470, 9], end: [W - 9, 96] },
         // bottom left: along the bottom, steps up, runs on
