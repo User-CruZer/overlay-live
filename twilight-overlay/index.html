@@ -745,7 +745,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     }
   }
 
-  // ---------- Frame loop, held to 30 frames a second ----------
+  // ---------- Frame loop, held to 30 frames a second. Only a poster on the move gets every frame there is ----------
   onFit.push(function () {
     var b = BACKDROP ? 240 : 0;
     linesC = sheet($('lines'), -b, -12, G.W + b * 2, G.linesH);
@@ -755,16 +755,17 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   });
   ART.flag.addEventListener('load', buildFlag);
   if (document.fonts) document.fonts.load('italic 900 33px Texturina').then(buildFlag, function () {});
-  var breezeAt = 8, breezeT = -99;                                 // now and then the wind picks up for a few seconds
+  var still = 0, breezeAt = 8, breezeT = -99;                                 // now and then the wind picks up for a few seconds
   function frame(now) {
     requestAnimationFrame(frame);
-    if (now - lastFrame < 30) return;
-    var dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now; T += dt;
+    if (now - lastFrame < (loose.length || big && big.fly != null ? 12 : 30)) return;
+    var dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now; T += dt; still += dt;
     gust = Math.max(0, gust - dt * .25);
     if (T > breezeAt) { breezeT = T; breezeAt = T + 11 + Math.random() * 12; }
     wind = CALM ? .25 : clamp(.66 + .24 * Math.sin(T * .37) + .16 * Math.sin(T * .93 + 1.3) + .1 * Math.sin(T * 2.1 + .4), .2, 1.2) + gust * .45 + .5 * ease((T - breezeT) / .9) * (1 - ease((T - breezeT - 1.1) / 2.6));
     ph += dt * (CALM ? .4 : .75 + .85 * wind);
-    drawLines(); drawFlag(); drawGirl(); drawWire(dt); drawAir(dt); drawWanted(dt);
+    if (still > .028) { drawLines(); drawFlag(); drawGirl(); drawWire(still); drawAir(still); still = 0; }
+    drawWanted(dt);
   }
   requestAnimationFrame(frame);
 
@@ -774,14 +775,59 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   // Two papers: "long" hangs under the portrait billboard, "big" is the close-up and also hangs from the wire in landscape.
   var KIND = {
     long: { art: 'poster_p', w: 560, h: 190, pin: 12, type: { x: 369, room: 330, top: 89, high: 91, name: 60, one: 42, two: 35, info: 30, small: 21, lead: 4 },
-      tape: [104, 158, -.06, 1.5], eyes: [[86.1, 96.9], [111.9, 96.9], 7.7, 3.8] },
+      tape: [104, 158, -.06, 1.5], mug: [19.4, 17.4, 159.2, 155.2] },
     big: { art: 'poster', w: 560, h: 244, pin: 9, type: { x: 383, room: 318, top: 109, high: 120, name: 72, one: 50, two: 45, info: 35, small: 26, lead: 6 },
-      tape: [112, 203, -.07, 1.72], eyes: [[93.2, 126.6], [124.8, 126.6], 9.4, 4.6], stamp: [111, 191, -.13, 216] }
+      tape: [112, 203, -.07, 1.72], mug: [27.4, 25.4, 163.2, 193.2], stamp: [111, 197, -.13, 216] }
   };
   var WP = {}, PS = G.poster, BG = G.big, HK = KIND[PS.kind], U = PORTRAIT ? 1.15 : 1;
   [PORTRAIT && 'poster_p', 'poster', 'stamp', 'tape', 'burst0', 'burst1', 'wear', 'hole0', 'hole1', 'hole2'].forEach(function (n) {
     if (n) { WP[n] = pic(n); WP[n].addEventListener('load', reprint); }
   });
+
+  // ---------- Who is wanted ----------
+  // The pictures are faces/1.webp, faces/2.webp and so on. Every order gets one at random, and each has its turn before one comes back.
+  // To add some, put 8.jpg, 9.jpg, ... in there (jpg, jpeg, png or webp, no number left out); a deleted one is skipped. ?face=3 always shows picture 3.
+  var FACES = [1, 2, 3, 4, 5, 6, 7].map(function (n) {
+    var f = { im: retry(new Image(), 'faces/' + n + '.webp'), miss: 0 };
+    f.im.addEventListener('load', reprint); f.im.addEventListener('error', function () { f.miss++; recast(); }); return f;
+  }), deck = [], dealt = {}, last = null;
+  (function more(n) {                                             // are there more? one number after the other
+    var im = new Image(), kinds = ['jpg', 'png', 'webp', 'jpeg'], next = function () { if (kinds.length) im.src = 'faces/' + n + '.' + kinds.shift(); };
+    im.onload = function () { FACES.push({ im: im, miss: 0 }); if (deck.length) deck.splice(Math.floor(Math.random() * (deck.length + 1)), 0, FACES[n - 1]); recast(); more(n + 1); };
+    im.onerror = next; next();
+  })(FACES.length + 1);
+  function gone(f) { return !f || f.miss && !ok(f.im); }          // deleted, or it didn't arrive
+  function pickFace(item) {                                       // the same order keeps its picture for as long as it hangs there
+    var k = item.name + '|' + item.detail, f = FACES[p.get('face') - 1], i, j, c;
+    if (gone(f)) f = dealt[k];
+    while (gone(f)) {
+      if (!deck.length) {
+        deck = FACES.filter(function (o) { return !gone(o); }); if (!deck.length) return FACES[0];
+        for (i = deck.length; i-- > 1;) { j = Math.floor(Math.random() * (i + 1)); c = deck[i]; deck[i] = deck[j]; deck[j] = c; }
+        if (deck[deck.length - 1] === last) deck.unshift(deck.pop());
+      }
+      f = deck.pop();
+    }
+    return dealt[k] = last = f;
+  }
+  function recast() { [poster, under, big].forEach(function (P) { if (P && (gone(P.who) || p.get('face'))) P.who = pickFace(P.item); }); reprint(); }
+  // Printed instead of pasted on: it fills the frame, black becomes the brown of the ink, the colours get warmer and the paper shows through
+  function printFace(c, b, im) {
+    var k = Math.max(b[2] / im.naturalWidth, b[3] / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, x = (b[2] - w) / 2, y = (b[3] - h) * .3;      // if it isn't square, more of the top is kept
+    var ink = offscreen(b[2], b[3], 2), light = offscreen(b[2], b[3], 2);
+    [ink, light].forEach(function (o) { o.imageSmoothingQuality = 'high'; o.drawImage(im, x, y, w, h); });
+    [['color', .26, '#b5763a'], ['lighten', 1, '#33190f']].forEach(function (o) { ink.globalCompositeOperation = o[0]; ink.globalAlpha = o[1]; ink.fillStyle = o[2]; ink.fillRect(0, 0, b[2], b[3]); });
+    ink.globalAlpha = 1; ink.globalCompositeOperation = 'destination-in'; ink.drawImage(im, x, y, w, h);
+    if (ok(WP.wear)) {                                            // the print is worn toward the edges; the face in the middle stays clean
+      var worn = offscreen(b[2], b[3], 2), g = worn.createRadialGradient(b[2] / 2, b[3] * .45, b[2] * .34, b[2] / 2, b[3] * .45, b[2] * .62);
+      worn.drawImage(WP.wear, 0, 0, b[2] * 1.6, b[3] / 2); worn.drawImage(WP.wear, -b[2] * .6, b[3] / 2, b[2] * 1.6, b[3] / 2);
+      g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); worn.globalCompositeOperation = 'destination-out'; worn.fillStyle = g; worn.fillRect(0, 0, b[2], b[3]);
+      ink.globalCompositeOperation = 'destination-out'; ink.globalAlpha = .6; ink.drawImage(worn.canvas, 0, 0, b[2], b[3]);
+    }
+    light.globalCompositeOperation = 'source-in'; light.fillStyle = 'rgba(255,244,220,.9)'; light.fillRect(0, 0, b[2], b[3]);      // a pale ground, so the sun doesn't shine through them
+    c.save(); c.beginPath(); c.rect(b[0], b[1], b[2], b[3]); c.clip(); c.drawImage(light.canvas, b[0], b[1], b[2], b[3]);
+    c.globalCompositeOperation = 'multiply'; c.drawImage(ink.canvas, b[0], b[1], b[2], b[3]); c.restore();
+  }
 
   // ---------- Printing ----------
   var ruler = offscreen(4, 4, 1);
@@ -816,6 +862,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     var L = setType(P.item.name, rk ? rk.rest : P.item.detail, tag, S), y = S.top + Math.max(0, (S.high - L.sum) / 2);
     function put(l, x, base, color) { ink.save(); ink.translate(x, base); ink.scale(l.k, 1); ink.font = l.f; ink.fillStyle = color; ink.fillText(l.t, 0, 0); ink.restore(); }
     if (ok(WP[K.art])) c.drawImage(WP[K.art], 0, 0, K.w, K.h);
+    if (ok(P.who.im)) printFace(c, K.mug, P.who.im);
     ink.textAlign = 'center'; ink.textBaseline = 'alphabetic';
     L.names.forEach(function (l) { put(l, S.x, y + l.s * .78, '#33190f'); y += l.s * .92; });
     if (ok(WP.wear)) { ink.globalCompositeOperation = 'destination-out'; ink.globalAlpha = .6; ink.drawImage(WP.wear, 0, S.top, K.w, K.w * .27); ink.globalAlpha = 1; ink.globalCompositeOperation = 'source-over'; }
@@ -846,23 +893,19 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   }
   function drawStamp(c, w) { if (ok(WP.stamp)) c.drawImage(WP.stamp, -w / 2, -w * .145, w, w * .29); }
   function drawHole(c, h, x, y) { var s = 104, im = WP['hole' + h.i]; if (ok(im)) { c.save(); c.translate(x, y); c.rotate(h.r); c.drawImage(im, -s / 2, -s / 2, s, s); c.restore(); } }
-  // What changes on a printed poster: the outlaw's eyes, the tape, the stamp and the holes
+  // What changes on a printed poster: the tape, the stamp and the holes
   function dress(P) {
-    var K = KIND[P.kind], c = P.face || (P.face = offscreen(K.w, K.h, 2)), ew = K.eyes[2], eh = K.eyes[3];
+    var K = KIND[P.kind], c = P.face || (P.face = offscreen(K.w, K.h, 2));
     c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, K.w, K.h);
     c.drawImage(P.base || (P.base = printPaper(P)), 0, 0, K.w, K.h);
-    if (P.dead || (P.look != null && P.look !== 'open')) K.eyes.slice(0, 2).forEach(function (o) {
-      c.save(); c.translate(o[0], o[1]); c.fillStyle = '#33190f'; c.beginPath();
-      if (P.dead || P.look === 'shut') c.ellipse(0, 0, ew * 1.2, eh * 1.45, 0, 0, 7); else c.arc(P.look * ew * .5, 0, eh * .72, 0, 7);
-      c.fill();
-      if (P.dead) { c.strokeStyle = '#ffe9b4'; c.lineWidth = ew * .36; c.lineCap = 'round'; c.beginPath(); c.moveTo(-ew * .62, -eh * 1.05); c.lineTo(ew * .62, eh * 1.05); c.moveTo(ew * .62, -eh * 1.05); c.lineTo(-ew * .62, eh * 1.05); c.stroke(); }
-      c.restore();
-    });
     c.globalCompositeOperation = 'source-atop';                      // nothing prints past the edge of the paper
     [['tape', drawTape], ['stamp', drawStamp]].forEach(function (o) {
       var m = K[o[0]]; if (P[o[0]] && m) { c.save(); c.translate(m[0], m[1]); c.rotate(m[2]); o[1](c, m[3]); c.restore(); }
     });
-    P.holes.forEach(function (h) { drawHole(c, h, h.x, h.y); });
+    P.holes.forEach(function (h) {
+      drawHole(c, h, h.x, h.y); if (!P.net) return;                // off the wall you can look through them
+      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(h.x, h.y, 10.5, 0, 7); c.fill(); c.globalCompositeOperation = 'source-atop';
+    });
     return c.canvas;
   }
   function reprint() { [poster, big, under].concat(loose).forEach(function (P) { if (P) P.base = P.flat = null; }); }
@@ -870,7 +913,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   // ---------- A sheet of paper: point (px, py) of the paper is held at (x, y) in the scene ----------
   function paper(kind, item) {
     var f = document.fonts, face = slab(30); if (f && !f.check(face, item.name)) f.load(face, item.name).then(reprint, reprint);      // letters the page hasn't used yet
-    return { kind: kind, item: item, holes: [], x: 0, y: 0, px: KIND[kind].w / 2, py: KIND[kind].h / 2, s: 1, a: 0, va: 0, z: 0, vz: 0, k: 0, vk: 0, fy: 1, rest: 0, t: 0, o: Math.random() * 6, slack: 1, room: 54 };
+    return { kind: kind, item: item, who: pickFace(item), holes: [], x: 0, y: 0, px: KIND[kind].w / 2, py: KIND[kind].h / 2, s: 1, a: 0, va: 0, z: 0, vz: 0, k: 0, vk: 0, fy: 1, rest: 0, t: 0, o: Math.random() * 6, slack: 1, room: 54 };
   }
   function spot(P, u, v) {                                        // where a point of the paper is in the scene
     var dx = (u - P.px) * P.s, dy = (v - P.py) * P.s * P.fy, c = Math.cos(P.a), s = Math.sin(P.a);
@@ -917,7 +960,6 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
       dark[n] = 56; dark[n + 1] = 16; dark[n + 2] = 18; dark[n + 3] = clamp(-e * 255, 0, 110); light[n] = 255; light[n + 1] = 236; light[n + 2] = 208; light[n + 3] = clamp(e * 520, 0, 165);
     }
     foldC.putImageData(foldD, 0, 0); lampC.putImageData(lampD, 0, 0); c.globalCompositeOperation = 'source-atop';
-    if (P.fy < 0) { c.fillStyle = 'rgba(226,186,130,.94)'; c.fillRect(0, 0, w + PAD * 2, h + PAD * 2); }      // its blank back
     c.drawImage(foldC.canvas, PAD, PAD - 6, w, h + 12);
     // the bright side of a fold lights the paper and leaves the ink dark; kept just inside the torn edge
     c.save(); c.beginPath(); c.moveTo(PAD + 8, PAD + 8 + Math.max(0, DROP * 14 * (free ? P.slack : 0))); c.lineTo(PAD + w - 8, PAD + 8 + Math.max(0, DROP * 14 * (free ? P.slack : 0)));
@@ -947,9 +989,6 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     var K = KIND[P.kind], w = K.w, h = K.h, W = w + PAD * 2, pop = P.pop || 1, im = flexC.canvas, y0 = unpinned(P) ? -14 : 0, st = (h + 20 - y0) / ROWS, out = [], y = y0, pz = 0, over = Math.min(4, 2 / (P.s * pop)), i, z, k, s, sl;      // rows overlap by two screen pixels, or the background shines through between them
     flex(P);
     c.save(); c.translate(P.x, P.y); c.rotate(P.a); c.scale(P.s * pop, P.s * P.fy * pop); c.translate(w / 2 - P.px, -P.py);
-    if (Math.abs(P.fy) < .7) {                                    // lying on the road or tumbling along it
-      castShadow(c, P, h, 1, 0); c.drawImage(im, 0, 0, W * 2, (h + PAD * 2) * 2, -W / 2, -PAD, W, h + PAD * 2); c.restore(); return;
-    }
     for (i = 0; i <= ROWS; i++) {                                 // second pass: where every row ends up as the sheet leans toward us
       z = lift(P, clamp((y0 + i * st) / h, 0, 1.06)); if (i) { sl = (z - pz) / st; y += st / Math.sqrt(1 + sl * sl); } pz = z;
       out.push([y - .2 * z, 1 + .0011 * z, .1 * z]);
@@ -985,7 +1024,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   }
   function hit(P, u, v) {
     var i = P.holes.length % 3, o = spot(P, u, v);
-    P.holes.push({ x: u, y: v, i: i, r: [.3, 2.2, 4.1][i], t: T }); P.dead = true; P.flat = null;
+    P.holes.push({ x: u, y: v, i: i, r: [.3, 2.2, 4.1][i], t: T }); P.flat = null;
     P.vz += 330; P.va += 1.1 * (i % 2 ? 1 : -1);
     if (!CALM) { bursts.push({ x: o.x, y: o.y, s: 1.02 * U, r: i * 1.3, t: 0 }); vents.push({ P: P, u: u, v: v, t: 0, n: 0 }); shake = 6; gust = Math.max(gust, .5); }
     scraps(o.x, o.y, 16, 240 * U, SCRAP);
@@ -1026,69 +1065,222 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   // ---------- What a poster does ----------
   function hang(item) {                                           // slapped on, then nailed (or pegged to the wire)
     var P = poster = paper(PS.kind, item); P.s = PS.s; P.a = P.rest = PS.a; P.wire = !!G.line; P.x = PS.x; P.y = PS.y; P.py = HK.pin; hold(P, HK.w / 2, HK.h / 2);
-    P.landing = true; P.eyeAt = T + 3; P.eyes = []; turnAt = T + 9;
+    P.landing = true; turnAt = T + 9;
     $('justdone').textContent = 'Now playing: ' + item.name + ' ' + item.detail;
   }
   function tape(P) { slams.push({ P: P, what: 'tape', t: 0 }); }
-  function letGo(P) {                                             // comes off, drops to the road and blows away along it
+  // ---------- Paper that has come off ----------
+  // From here on the sheet is a net of points: it keeps its lengths, springs back when it is bent, has weight and has to push the air aside.
+  // x goes right, y up from the road and z toward us. We look down on it a little: lying on the road it looks only TILT as tall as on the wall.
+  var TILT = PS.flat, UP = Math.sqrt(1 - TILT * TILT), STEP = 1 / 120, SUN = [-.40, .64, .66];
+  var FRONT = CHATSPACE && !SLIDE;                                // the chat stands to its right: the sheet stays on its own side, and the wind sweeps it out at the bottom
+  var FALL = {
+    g: 2400, hold: .032, slip: .0008,                              // its weight, and how the air holds it: broadside, and along the sheet
+    stiff: .32, curl: 520,                                         // how it resists bending, and the roll it was carried in
+    flop: 1.5, fold: 5, behind: 240,                               // one nail: the wind gets behind it and the loose end comes forward, or falls back
+    lay: 6, rock: 7, beat: 1.05, calm: 1.1,                        // none: it lies down on the air and rocks from side to side
+    home: FRONT ? 28 : 16, drag: FRONT ? 7 : 4, right: FRONT ? 30 : 0,      // and keeps to its place; beside the chat the swing carries it out of the picture, so it drifts back
+    wait: FRONT ? .15 : .3, gust: FRONT ? 2000 : 1300, up: FRONT ? 260 : 560, low: 48, skim: 45, rear: 1.25, away: .14      // on the road, until the wind takes it
+  };
+  function loosen(P, nailU) {                                     // nailU: where the nail is that still holds it, if one does
+    var K = KIND[P.kind], nx = 16, ny = Math.round(K.h / 35), w = nx + 1, du = K.w * P.s / nx, dv = K.h * P.s / ny / UP, H = dv * ny, i, j, a, s, g, y;
+    var floor = G.road + G.roadH / 2 - TILT * H / 2 - (PORTRAIT ? 0 : 5), z0 = Math.max(H / 2, (Math.max(spot(P, 0, K.h).y, spot(P, K.w, K.h).y) + 4 - floor) / TILT);
+    var N = P.net = { nx: nx, ny: ny, H: H, p: [], links: [], folds: [], floor: floor, z0: z0, x0: spot(P, K.w / 2, 0).x, aside: nailU == null ? 0 : FALL.right, t: 0, free: 0, size: 1, on: 0, left: 0, down: 0, wall: nailU != null && PORTRAIT, tone: Math.random() * 6 };
+    function at(i, j) { return (j * w + i) * 3; }
+    function link(i, j, m, n) { if (m >= 0 && m <= nx && n <= ny) N.links.push(at(i, j), at(m, n), Math.hypot((m - i) * du, (n - j) * dv), 0); }
+    function fold(i, j, m, n, k) { if (i + 2 * m <= nx && j + 2 * n <= ny) N.folds.push(at(i, j), at(i + m, j + n), at(i + 2 * m, j + 2 * n), k, Math.pow(m * du, 2) / 2 / FALL.curl); }
+    for (j = y = 0; j <= ny; j++) for (i = 0; i <= nx; i++) {      // it starts out exactly as it hung there, waves and all
+      if (!i) { g = lift(P, j / ny); if (j) y += Math.sqrt(Math.max(1, Math.pow(K.h / ny, 2) - Math.pow(g - lift(P, (j - 1) / ny), 2))); }
+      s = spot(P, K.w * (.5 + (i / nx - .5) * (1 + .0011 * g)) + .1 * g, y - .2 * g + DROP * ripple(P, i / nx, 1) * j / ny); a = z0 + P.s * Math.max(0, g + ripple(P, i / nx, j / ny));
+      N.p.push(s.x, (floor + a * TILT - s.y) / UP, a);
+      link(i, j, i + 1, j); link(i, j, i, j + 1); link(i, j, i + 1, j + 1); link(i, j, i - 1, j + 1);
+      fold(i, j, 1, 0, FALL.stiff); fold(i, j, 0, 1, FALL.stiff); fold(i, j, 2, 0, FALL.stiff); fold(i, j, 0, 2, FALL.stiff);
+    }
+    N.p = Float64Array.from(N.p); N.q = N.p.slice(); N.f = new Float64Array(N.p.length); N.n = new Float64Array(N.p.length); N.links = Float64Array.from(N.links); N.folds = Float64Array.from(N.folds);
+    for (i = 0; i < N.links.length; i += 4) { a = N.links[i]; g = N.links[i + 1]; N.links[i + 3] = Math.hypot(N.p[a] - N.p[g], N.p[a + 1] - N.p[g + 1], N.p[a + 2] - N.p[g + 2]) / N.links[i + 2] - 1; }      // the waves straighten out in a moment
+    P.how = nailU == null ? 'fall' : 'swing'; P.flat = null; loose.push(P);
+    if (nailU != null) { g = nailU / K.w * nx; i = Math.min(nx - 1, Math.floor(g)); N.nail = { at: i * 3, u: g - i, v: 14 / K.h * ny, x: P.x, y: (floor + z0 * TILT - P.y) / UP, side: nailU < K.w / 2 ? 1 : -1 }; }
+  }
+  function letGo(P) {                                             // both nails at once
     if (P === poster) poster = null; if (CALM) return;
-    hold(P, KIND[P.kind].w / 2, KIND[P.kind].h / 2); P.how = 'road'; P.slack = 1.6; P.t = 0; P.y0 = P.y; P.a0 = P.a; P.v = 40; loose.push(P);
+    hold(P, KIND[P.kind].w / 2, KIND[P.kind].h / 2); loosen(P); P.net.bank = Math.random() < .5 ? -.3 : .3;
+  }
+  // How it lies in the air: its middle and how that moves, how far it leans to the side (bank), lies back (back) and is turned (turn)
+  function look(N) {
+    var p = N.p, q = N.q, w = N.nx + 1, n = p.length / 3, m = [0, 0, 0, 0, 0, 0], e = [0, 0, 0], d = [0, 0, 0], a, k, i, j;
+    for (a = 0; a < p.length; a++) { m[a % 3] += p[a] / n; m[a % 3 + 3] += (p[a] - q[a]) / n / STEP; }
+    for (k = 0; k < 3; k++) { for (j = 0; j <= N.ny; j++) e[k] += p[(j * w + N.nx) * 3 + k] - p[j * w * 3 + k]; for (i = 0; i <= N.nx; i++) d[k] += p[i * 3 + k] - p[(N.ny * w + i) * 3 + k]; }
+    var o = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]], l = Math.hypot(o[0], o[1], o[2]) || 1, S = 0, I = 0, x, y, z, u, v, r; for (k = 0; k < 3; k++) o[k] /= l;
+    for (a = 0; a < p.length; a += 3) {
+      x = p[a] - m[0]; y = p[a + 1] - m[1]; z = p[a + 2] - m[2]; u = (p[a] - q[a]) / STEP - m[3]; v = (p[a + 1] - q[a + 1]) / STEP - m[4]; r = (p[a + 2] - q[a + 2]) / STEP - m[5];
+      S += (y * r - z * v) * o[0] + (z * u - x * r) * o[1] + (x * v - y * u) * o[2]; I += x * x + y * y + z * z;
+    }
+    N.up = o; N.whirl = S / I;                                     // which way it faces, and how fast it turns within its own plane
+    N.m = m; N.lean = Math.atan2(e[1], Math.hypot(e[0], e[2])); N.back = Math.atan2(-d[2], d[1]); N.turn = Math.atan2(-e[2], e[0]);
+  }
+  function step(P, N) {
+    var p = N.p, q = N.q, f = N.f, V = N.n, L = N.links, B = N.folds, nx = N.nx, ny = N.ny, w = (nx + 1) * 3, h2 = STEP * STEP, i, j, k, a, b, c, d, x, y, z, l, s, n, g, it, waves = clamp(1 - N.t / .35, 0, 1);
+    look(N); N.t += STEP; var m = N.m, air = [wind * 70, 0, 0], tip = 0, roll = 0, ax = 0, az = 0, up = 0, rub = .3, whirl = 0, O = N.up;
+    // What the air does. It rolls along with the sheet, like the eddies a falling sheet leaves behind on one side and then the other
+    if (N.nail) { s = clamp(N.t / .1, 0, 1); air[2] = PORTRAIT ? FALL.behind * s : 0; tip = (PORTRAIT ? FALL.flop : -FALL.fold) * s; }
+    else {
+      N.free += STEP; if (N.bank == null) N.bank = N.lean; if (CHATSPACE) N.size = 1 - FALL.away * ease(clamp(N.free / 1.1, 0, 1));      // the road is farther away than where it hung
+      g = N.free; if (N.on || N.down > .06 && m[1] < 40) { if (!N.on) settleDust(P, N); N.on += STEP; } k = ease(clamp((N.on - FALL.wait) / .4, 0, 1)); s = 1 - clamp(N.on / .15, 0, 1);
+      whirl = (4.5 * Math.sin(N.back) * (.1 * Math.sin(N.tone) - N.turn) - N.whirl) * 7 * Math.max(s, k * .5);
+      tip = -FALL.lay * (1.3 + .2 * Math.sin(5.1 * g) - N.back) * s - (FRONT ? 5 * (FALL.rear - N.back) : 3 * (1.45 - N.back)) * k;
+      roll = FALL.rock * (N.bank * Math.cos(6.283 * g / FALL.beat) * Math.exp(-FALL.calm * g) - N.lean) * s - 7 * ((FRONT ? 0 : .17) + .06 * Math.sin(N.on * 9 + N.tone) + N.lean) * k;
+      ax = (FALL.home * (N.x0 + N.aside * s - m[0]) - FALL.drag * m[3]) * (FRONT ? Math.max(s, k) : s); az = (24 * (N.H / 2 - m[2]) - 6 * m[5]) * (FRONT ? s : Math.max(s, k));
+      air[FRONT ? 2 : 0] += FALL.gust * k; air[1] = -7 * Math.max(0, m[1] - FALL.skim) * k; up = FALL.up * k * (.65 + .35 * Math.sin(N.on * 13 + N.tone)); rub = .3 - .27 * k;
+    }
+    for (k = 0; k < f.length; k++) f[k] = 0;
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {            // every little square pushes against it
+      a = j * w + i * 3; b = a + 3; c = a + w; d = c + 3;
+      var e1 = p[d] - p[a], e2 = p[d + 1] - p[a + 1], e3 = p[d + 2] - p[a + 2], g1 = p[b] - p[c], g2 = p[b + 1] - p[c + 1], g3 = p[b + 2] - p[c + 2];
+      x = e2 * g3 - e3 * g2; y = e3 * g1 - e1 * g3; z = e1 * g2 - e2 * g1; l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l;
+      var rx = (p[a] + p[d]) / 2 - m[0], ry = (p[a + 1] + p[d + 1]) / 2 - m[1], rz = (p[a + 2] + p[d + 2]) / 2 - m[2], t = (i + .5) / nx, far = N.nail ? 2 * (N.nail.side > 0 ? t : 1 - t) : 1;
+      var v1 = (p[a] + p[b] + p[c] + p[d] - q[a] - q[b] - q[c] - q[d]) / 4 / STEP - air[0] + roll * ry;
+      var v2 = (p[a + 1] + p[b + 1] + p[c + 1] + p[d + 1] - q[a + 1] - q[b + 1] - q[c + 1] - q[d + 1]) / 4 / STEP - air[1] - roll * rx + tip * rz * far - up * Math.max(0, 1 - (FRONT ? (j + .5) / ny : t) * 2.8) * Math.exp(-(m[1] + ry) / FALL.low);
+      var v3 = (p[a + 2] + p[b + 2] + p[c + 2] + p[d + 2] - q[a + 2] - q[b + 2] - q[c + 2] - q[d + 2]) / 4 / STEP - (air[2] + tip * ry) * far;
+      n = v1 * x + v2 * y + v3 * z + 45 * Math.sin(7 * t - 9 * N.t + N.tone); s = Math.sqrt(v1 * v1 + v2 * v2 + v3 * v3);
+      n *= -FALL.hold * s * (1 + 1.4 * Math.exp(-Math.max(0, m[1] + ry) / 30)); s *= -FALL.slip;      // just above the road it can't get away quickly
+      x = n * x + s * v1; y = n * y + s * v2; z = n * z + s * v3;
+      f[a] += x; f[a + 1] += y; f[a + 2] += z; f[b] += x; f[b + 1] += y; f[b + 2] += z; f[c] += x; f[c + 1] += y; f[c + 2] += z; f[d] += x; f[d + 1] += y; f[d + 2] += z;
+    }
+    for (j = 0, a = 0; j <= ny; j++) for (i = 0; i <= nx; i++, a += 3) {
+      n = (i && i < nx ? 2 : 1) * (j && j < ny ? 2 : 1); x = p[a]; y = p[a + 1]; z = p[a + 2]; rx = x - m[0]; ry = y - m[1]; rz = z - m[2];
+      p[a] += (x - q[a]) * .999 + (f[a] / n + ax + whirl * (O[1] * rz - O[2] * ry)) * h2; p[a + 1] += (y - q[a + 1]) * .999 + (f[a + 1] / n - FALL.g + whirl * (O[2] * rx - O[0] * rz)) * h2; p[a + 2] += (z - q[a + 2]) * .999 + (f[a + 2] / n + az + whirl * (O[0] * ry - O[1] * rx)) * h2;
+      q[a] = x; q[a + 1] = y; q[a + 2] = z;
+    }
+    normals(N);
+    for (it = 0; it < 10; it++) {
+      for (k = 0; k < B.length; k += 5) {                          // it wants to be straight, or rather a little rolled
+        a = B[k]; b = B[k + 1]; c = B[k + 2]; s = B[k + 4]; l = B[k + 3] / 4;
+        x = ((p[a] + p[c]) / 2 - p[b] - s * V[b]) * l; y = ((p[a + 1] + p[c + 1]) / 2 - p[b + 1] - s * V[b + 1]) * l; z = ((p[a + 2] + p[c + 2]) / 2 - p[b + 2] - s * V[b + 2]) * l;
+        p[a] -= x; p[a + 1] -= y; p[a + 2] -= z; p[c] -= x; p[c + 1] -= y; p[c + 2] -= z; p[b] += 2 * x; p[b + 1] += 2 * y; p[b + 2] += 2 * z;
+      }
+      for (g = 0; g < L.length; g += 4) {                          // and paper doesn't stretch
+        k = it % 2 ? L.length - 4 - g : g; a = L[k]; b = L[k + 1]; x = p[b] - p[a]; y = p[b + 1] - p[a + 1]; z = p[b + 2] - p[a + 2]; l = Math.sqrt(x * x + y * y + z * z) || 1;
+        s = (l - L[k + 2] * (1 + L[k + 3] * waves)) / l / 2; x *= s; y *= s; z *= s; p[a] += x; p[a + 1] += y; p[a + 2] += z; p[b] -= x; p[b + 1] -= y; p[b + 2] -= z;
+      }
+      if (N.nail) {
+        g = N.nail; var W = [(1 - g.u) * (1 - g.v), g.u * (1 - g.v), (1 - g.u) * g.v, g.u * g.v], I = [g.at, g.at + 3, g.at + w, g.at + w + 3], S = 0; x = g.x; y = g.y; z = N.z0;
+        for (k = 0; k < 4; k++) { S += W[k] * W[k]; x -= W[k] * p[I[k]]; y -= W[k] * p[I[k] + 1]; z -= W[k] * p[I[k] + 2]; }
+        for (k = 0; k < 4; k++) { p[I[k]] += x * W[k] / S; p[I[k] + 1] += y * W[k] / S; p[I[k] + 2] += z * W[k] / S; }
+      }
+      for (a = 0; a < p.length; a += 3) { if (p[a + 1] < 0) p[a + 1] = 0; if (N.wall && p[a + 2] < N.z0) p[a + 2] = N.z0; }
+    }
+    for (a = 0, n = 0; a < p.length; a += 3) if (p[a + 1] < 1) { n++; q[a] += (p[a] - q[a]) * rub; q[a + 2] += (p[a + 2] - q[a + 2]) * rub; q[a + 1] = p[a + 1]; }      // it rubs over the ground
+    N.down = n * 3 / p.length;
+  }
+  function seen(N, p) {                                           // where its points are on the screen: what is nearer is a little bigger
+    var n = p.length / 3, m = [0, 0, 0], X = [], Y = [], Z = [], a, s, cy; for (a = 0; a < p.length; a++) m[a % 3] += p[a] / n;
+    for (a = 0, cy = N.floor - m[1] * UP + m[2] * TILT; a < p.length; a += 3) {
+      s = N.size * (1 + Math.min(p[a + 2] - N.z0, 200) / 2600 * Math.min(1, N.t * 5));
+      X.push(m[0] + (p[a] - m[0]) * s); Y.push(cy + (N.floor - p[a + 1] * UP + p[a + 2] * TILT - cy) * s); Z.push(p[a + 1] * TILT + p[a + 2] * UP);
+    }
+    return { m: m, X: X, Y: Y, Z: Z };
+  }
+  function settleDust(P, N) {                                     // a little dust where it comes down
+    [0, .3, .62, 1].forEach(function (u) { var k = (N.ny * (N.nx + 1) + Math.round(u * N.nx)) * 3; puffs.push({ x: N.m[0] + (N.p[k] - N.m[0]) * N.size, y: N.floor - N.p[k + 1] * UP + N.p[k + 2] * TILT, t: 0, r: 5 * U, a: .5, d: Math.random() * 6, k: 1.2, dust: true }); });
+  }
+  function normals(N) {
+    var p = N.p, V = N.n, nx = N.nx, ny = N.ny, w = (nx + 1) * 3, i, j, o, a, b, c, d, x, y, z, l;
+    for (j = 0, o = 0; j <= ny; j++) for (i = 0; i <= nx; i++, o += 3) {
+      a = i ? o - 3 : o; b = i < nx ? o + 3 : o; c = j < ny ? o + w : o; d = j ? o - w : o;
+      var e1 = p[b] - p[a], e2 = p[b + 1] - p[a + 1], e3 = p[b + 2] - p[a + 2], g1 = p[d] - p[c], g2 = p[d + 1] - p[c + 1], g3 = p[d + 2] - p[c + 2];
+      x = e2 * g3 - e3 * g2; y = e3 * g1 - e1 * g3; z = e1 * g2 - e2 * g1; l = Math.sqrt(x * x + y * y + z * z) || 1; V[o] = x / l; V[o + 1] = y / l; V[o + 2] = z / l;
+    }
   }
   function drift(P, dt) {
-    P.t += dt;
-    if (P.how === 'road') {
-      var mid = G.road + G.roadH * .5, fall = Math.sqrt(2 * Math.max(10, mid - P.y0) / 1500), k = P.t / fall;
-      if (k < 1) { P.y = P.y0 + (mid - P.y0) * k * k; P.fy = 1 - (1 - PS.flat) * ease(k); P.a = P.a0 + .05 * ease(k); P.x += P.v * dt; P.z = 14 * k; }
-      else {
-        if (!P.down) { P.down = true; for (var i = 0; i < 12; i++) puffs.push({ x: P.x + (i - 5.5) * 46 * PS.s + Math.random() * 8, y: mid + (8 + Math.random() * 14) * U, t: Math.random() * .2, r: (13 + Math.random() * 12) * U, a: .5, d: i, dust: true }); }
-        var f = (P.t - fall) * 7; P.v += 1500 * dt; P.x += P.v * dt; P.fy = PS.flat * Math.cos(f) * (1 + .25 * Math.sin(f)); P.y = mid - Math.abs(Math.sin(f * .5)) * 22 * U; P.a = .05 * Math.cos(f * .6); P.z = 10 * Math.sin(f);
-      }
-      return P.x < G.W + 340;
-    }
-    if (P.how === 'swing') { P.va += (13 * Math.cos(P.a) - 1.1 * P.va) * dt; P.a += P.va * dt; return true; }      // hanging by one nail
-    P.vy += 2300 * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.a += P.va * dt; return P.y < G.H + 420;                // and none
+    var N = P.net; N.left = Math.min(.1, N.left + dt); while (N.left >= STEP) { N.left -= STEP; step(P, N); }
+    look(N); return N.t < 9 && (FRONT ? !N.on || Math.min.apply(0, seen(N, N.p).Y) < G.H + 6 : N.m[0] < G.W - SLIDE + KIND[P.kind].w * P.s * .6);
   }
-  var GLANCES = [[-1, .6, 1, .55], [1, .7], ['shut', .12], ['shut', .12, 'open', .16, 'shut', .1]];
-  function idle(P) {                                              // the outlaw blinks, or checks who's coming
-    if (CALM || T < P.eyeAt) return;
-    if (!P.eyes.length) {
-      if (P.look != null) { P.look = P.flat = null; P.eyeAt = T + 2.5 + Math.random() * 5; return; }
-      P.eyes = GLANCES[Math.floor(Math.random() * GLANCES.length)].slice();
+  function finer(A, nx, ny) {                                     // twice as many points, on smooth curves through the ones there are
+    var w = nx + 1, W = 2 * nx + 1, out = new Float64Array(W * (2 * ny + 1)), i, j, b, c;
+    for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++) {
+      b = A[j * w + i]; out[2 * j * W + 2 * i] = b; if (i < nx) { c = A[j * w + i + 1]; out[2 * j * W + 2 * i + 1] = (9 * (b + c) - (i ? A[j * w + i - 1] : 2 * b - c) - (i < nx - 1 ? A[j * w + i + 2] : 2 * c - b)) / 16; }
     }
-    P.look = P.eyes.shift(); P.eyeAt = T + P.eyes.shift(); P.flat = null;
+    for (j = 0; j < ny; j++) for (i = 0; i < W; i++) {
+      b = out[2 * j * W + i]; c = out[(2 * j + 2) * W + i]; out[(2 * j + 1) * W + i] = (9 * (b + c) - (j ? out[(2 * j - 2) * W + i] : 2 * b - c) - (j < ny - 1 ? out[(2 * j + 4) * W + i] : 2 * c - b)) / 16;
+    }
+    return out;
+  }
+  function outline(c, N, at) {
+    var w = N.nx + 1, i; c.beginPath(); function go(k) { var o = at(N.p[k * 3], N.p[k * 3 + 1], N.p[k * 3 + 2]); c.lineTo(o[0], o[1]); }
+    for (i = 0; i < N.nx; i++) go(i); for (i = 0; i < N.ny; i++) go(i * w + N.nx); for (i = N.nx; i > 0; i--) go(N.ny * w + i); for (i = N.ny; i > 0; i--) go(i * w);
+    c.closePath(); c.fill();
+  }
+  var softC = offscreen(560, 244, 2), backC = offscreen(560, 244, 2), bendC = offscreen(17, 8, 1), glowC = offscreen(17, 8, 1);
+  function shade(o, tex, K, N, side) {                             // light and shadow follow the bends
+    var nx = N.nx, ny = N.ny, dark = bendC.createImageData(nx + 1, ny + 1), light = bendC.createImageData(nx + 1, ny + 1), gain = 1 + 3 * clamp(1 - N.t * 14, 0, 1), a, e;
+    for (a = 0; a < N.n.length / 3; a++) {
+      e = side * (N.n[a * 3] * SUN[0] + N.n[a * 3 + 1] * SUN[1] + N.n[a * 3 + 2] * SUN[2]) / SUN[2] - 1;
+      dark.data.set([56, 16, 18, clamp(-e * 95 * gain, 0, 80)], a * 4); light.data.set([255, 236, 208, clamp(e * 330 * gain, 0, 150)], a * 4);
+    }
+    bendC.putImageData(dark, 0, 0); glowC.putImageData(light, 0, 0);
+    o.globalCompositeOperation = 'copy'; o.drawImage(tex, 0, 0, K.w, K.h); o.globalCompositeOperation = 'source-atop';
+    if (side < 0) { o.fillStyle = 'rgba(232,197,146,.95)'; o.fillRect(0, 0, K.w, K.h); }      // its blank back
+    o.drawImage(bendC.canvas, .5, .5, nx, ny, 0, 0, K.w, K.h); o.globalCompositeOperation = 'overlay'; o.drawImage(glowC.canvas, .5, .5, nx, ny, 0, 0, K.w, K.h);
+    o.globalCompositeOperation = 'destination-in'; o.drawImage(tex, 0, 0, K.w, K.h);
+  }
+  function drawLoose(c, P) {
+    var N = P.net, K = KIND[P.kind], tex = P.flat || (P.flat = dress(P)), real = N.p, p = N.p = new Float64Array(real.length), S, m, X, Y, Z, i, j, k, a, b, s, cells = [], back = false;
+    for (a = 0; a < p.length; a++) { p[a] = N.q[a] + (real[a] - N.q[a]) * N.left / STEP; }      // where it is at this very moment, between two steps; otherwise it would stutter
+    S = seen(N, p); m = S.m;
+    k = PORTRAIT && !FRONT ? N.nail ? 1 : clamp(1 - N.free * 5, 0, 1) : clamp(1 - N.t * (FRONT ? 4 : 7), 0, 1);      // its shadow on the wall, until it is away from it
+    if (k) [[1, .15], [.55, .15]].forEach(function (o) { c.fillStyle = 'rgba(40,12,20,' + o[1] * k + ')'; outline(c, N, function (x, y, z) { z -= N.z0; return [x + (5 + .3 * z) * o[0], N.floor - y * UP + N.z0 * TILT + (7 + .55 * z) * o[0]]; }); });
+    k = .3 * clamp(1.05 - m[1] / 330, 0, 1);                       // and on the road, darker as it comes down
+    if (k > 0) [-3, 0, 3].forEach(function (o) { c.fillStyle = 'rgba(24,6,14,' + k * .5 + ')'; outline(c, N, function (x, y, z) { return [m[0] + (x - m[0]) * N.size + y * .3 + o, N.floor + (m[2] + (z - m[2]) * N.size - y * .12) * TILT + 3 + o * .7]; }); });
+    normals(N);
+    X = finer(S.X, N.nx, N.ny); Y = finer(S.Y, N.nx, N.ny); Z = finer(S.Z, N.nx, N.ny); var nx = N.nx * 2, ny = N.ny * 2, w = nx + 1, cw = K.w / nx, ch = K.h / ny;
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+      a = j * w + i; b = a + w; s = (X[b + 1] - X[a]) * (Y[b] - Y[a + 1]) - (Y[b + 1] - Y[a]) * (X[b] - X[a + 1]); if (s < 0) back = true;
+      cells.push([Z[a] + Z[a + 1] + Z[b] + Z[b + 1], i, j, s]);
+    }
+    cells.sort(function (m, n) { return m[0] - n[0]; });
+    shade(softC, tex, K, N, 1); if (back) shade(backC, tex, K, N, -1);
+    c.save(); c.imageSmoothingQuality = 'medium';
+    cells.forEach(function (o) {
+      if (Math.abs(o[3]) < 3) return;                              // seen exactly from its edge
+      i = o[1]; j = o[2]; a = j * w + i; b = a + w;
+      var ux = (X[a + 1] - X[a] + X[b + 1] - X[b]) / 2 / cw, uy = (Y[a + 1] - Y[a] + Y[b + 1] - Y[b]) / 2 / cw, vx = (X[b] - X[a] + X[b + 1] - X[a + 1]) / 2 / ch, vy = (Y[b] - Y[a] + Y[b + 1] - Y[a + 1]) / 2 / ch;
+      var mx = (X[a] + X[a + 1] + X[b] + X[b + 1]) / 4, my = (Y[a] + Y[a + 1] + Y[b] + Y[b + 1]) / 4, l0 = i ? .7 : 0, t0 = j ? .7 : 0, r0 = i < nx - 1 ? .7 : 0, b0 = j < ny - 1 ? .7 : 0;
+      c.save(); c.transform(ux, uy, vx, vy, mx - (ux * cw + vx * ch) / 2, my - (uy * cw + vy * ch) / 2);
+      c.drawImage((o[3] < 0 ? backC : softC).canvas, (i * cw - l0) * 2, (j * ch - t0) * 2, (cw + l0 + r0) * 2, (ch + t0 + b0) * 2, -l0, -t0, cw + l0 + r0, ch + t0 + b0); c.restore();
+    });
+    c.restore(); N.p = real;
   }
 
   // ---------- The show ----------
   var held = null, playing = [], turnAt = 0;
   function play(steps) { act = { t: 0, i: 0, steps: steps }; }
-  function look(to) { return function () { big.look = to; big.flat = null; }; }
   function shoot(u, v) { return function () { hit(big, u, v); }; }
+  var HANG = (PORTRAIT && !FRONT ? .42 : .34), DOWN = (CALM ? 6.4 : PORTRAIT ? 7.5 : 6.8);      // how long the last nail holds it, and when it lies on the road
   function showdown(e) {
     play([
       [0, function () { jump(e); }],
-      [.66, look(-1)], [1.04, look(1)], [1.38, look(0)],
-      [1.6, shoot(117, 64)], [1.85, shoot(250, 89)], [2.19, shoot(540, 223)],
+      [1.6, shoot(185, 35)], [1.85, shoot(250, 89)], [2.19, shoot(540, 223)],
       [2.8, function () {                                          // stamped: the count goes up
         slams.push({ P: big, what: 'stamp', t: 0 });
         replay(numEl, 'bump', 720); replay($('glow'), 'flare', 3200); replay(charEl, 'cheer', 960);
         if (held) showTotal(held.n - jdQueue.length);
       }],
-      [5.8, function () {                                          // the right nail gives way, and then the left one
-        var P = big, o = spot(P, 540, 14); big = null; if (CALM) return;
-        P.how = 'swing'; P.slack = 1.4; P.t = 0; P.va = .3; loose.push(P); scraps(o.x, o.y, 6, 150 * U, SCRAP);
+      [5.8, function () {                                          // one nail gives way, and then the other; the photo stays in the picture
+        var P = big, u = PORTRAIT && !FRONT ? 540 : 20, o = spot(P, 560 - u, 14); big = null; if (CALM) return;
+        hold(P, u, 14); scraps(o.x, o.y, 6, 150 * U, SCRAP); loosen(P, u);
       }],
-      [6.22, function () { loose.forEach(function (P) { if (P.how === 'swing') { hold(P, 280, 122); P.how = 'drop'; P.vx = 60; P.vy = 120; } }); }],
-      [6.4, function () {                                          // the name joins "Recently completed", first in line
+      [5.8 + HANG, function () { loose.forEach(function (P) { if (P.how === 'swing') { scraps(P.x, P.y, 5, 130 * U, SCRAP); P.how = 'fall'; P.net.nail = null; P.net.wall = false; } }); }],
+      [DOWN, function () {                                         // the name joins "Recently completed", first in line
         if (!held) return; var list = held.list.slice(jdQueue.length);
         track.classList.add('swap'); setTimeout(function () { setTicker(list, true); rewindRoad(); track.classList.remove('swap'); }, 300);
       }],
-      [6.6, function () { if (jdQueue.length) finish(); else if (!poster && playing[0]) hang(playing[0]); }],
-      [7.0, function () { if (poster && !poster.tape) tape(poster); }], [7.9, finish]
+      [DOWN + .1, function () { if (jdQueue.length) finish(); else if (!poster && playing[0]) hang(playing[0]); }],
+      [DOWN + .5, function () { if (poster && !poster.tape) tape(poster); }], [DOWN + 1.4, finish]
     ]);
   }
   function jump(e) {                                              // off the wall and up close; an order that wasn't hanging comes out of nowhere
     var K = KIND.big, B = big = paper('big', e), up = poster && poster.item.name === e.name, P = up ? poster : { x: PS.x, y: PS.y, px: HK.w / 2, py: HK.pin, s: PS.s, a: PS.a, fy: 1 }, o = spot(P, HK.w / 2, HK.h / 2);
-    B.from = { x: o.x, y: o.y, s: up ? PS.s / BG.s : .2, fy: up ? HK.h / K.h : 1, a: up ? 0 : -.5 }; B.fly = 0; B.slack = 1.6; B.s = .01; B.rest = BG.a; B.look = 0;
+    B.from = { x: o.x, y: o.y, s: up ? PS.s / BG.s : .2, fy: up ? HK.h / K.h : 1, a: up ? 0 : -.5 }; B.fly = 0; B.slack = 1.6; B.s = .01; B.rest = BG.a; if (up) B.who = P.who; delete dealt[e.name + '|' + e.detail];      // the same picture; the next poster of this order gets a new one
     if (!up) return;
     if (P.tape && !CALM) { var t = spot(P, HK.tape[0], HK.tape[1]); bits.push({ x: t.x, y: t.y, vx: -260, vy: -190, a: HK.tape[2], va: -5, t: 0, life: 1, tape: HK.tape[3] * PS.s }); }
     poster = null;
@@ -1109,7 +1301,7 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   onFit.push(function () {
     wantC = sheet($('want'), PS.x - HK.w / 2 * PS.s - 26, PS.y - (HK.pin + 14) * PS.s, HK.w * PS.s + 52, (HK.h + 52) * PS.s);
     fxC = sheet(fxCv, -SLIDE, 0, G.W, G.H, Math.min(Q, 1.5)); fxCv.style.left = '0px';
-    if (CHATSPACE) { fxC.beginPath(); fxC.rect(SLIDE ? -20 : 0, 0, SLIDE ? 600 : 577, G.H); fxC.rect(-SLIDE, 748, G.W, G.H - 748); fxC.clip(); }     // nothing crosses the chat space
+    if (CHATSPACE) { fxC.beginPath(); fxC.rect(SLIDE ? -20 : 0, 0, SLIDE ? 600 : 588, G.H); fxC.clip(); }     // nothing gets into the chat space, or under it
   });
   if (document.fonts) Promise.all([slab(30), 'italic 900 19px Texturina', plain(18), heavy(18)].map(function (f) { return document.fonts.load(f); })).then(reprint, reprint);
   function drawWanted(dt) {
@@ -1124,10 +1316,10 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
       if (P.landing) {
         var f = CALM ? 1 : clamp(P.t / .15, 0, 1); P.pop = 1 + .3 * (1 - f) * (1 - f); P.t += dt;
         if (f >= 1) { if (!CALM && !under) shake = Math.max(shake, 2); P.landing = false; P.pop = 1; under = null; hold(P, HK.w / 2, HK.pin); P.y = PS.y; P.vz += 150; if (P.wire) wireV += 26; dustRing(P); }
-      } else { if (P.wire) P.y = PS.y + (wireLoad - 1) * G.line.dip; sway(P, dt); if (!act) idle(P); }
+      } else { if (P.wire) P.y = PS.y + (wireLoad - 1) * G.line.dip; sway(P, dt); }
       drawPaper(c, P); if (P.wire) { peg(c, P, 13); peg(c, P, HK.w - 12); } else { nail(c, P, 20, HK.pin); nail(c, P, HK.w - 20, HK.pin); }
     }
-    loose = loose.filter(function (P) { if (!drift(P, dt)) return false; drawPaper(c, P); if (P.how === 'swing') nail(c, P, P.px, P.py); return true; });
+    loose = loose.filter(function (P) { if (!drift(P, dt)) return false; drawLoose(c, P); if (P.how === 'swing') nail(c, P, P.px, P.py); return true; });
     if (big) {
       var B = big, F = B.from;
       if (B.fly != null) {
