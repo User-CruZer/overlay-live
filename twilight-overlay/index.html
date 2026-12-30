@@ -785,32 +785,54 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   });
 
   // ---------- Who is wanted ----------
-  // The pictures are faces/1.webp, faces/2.webp and so on. Every order gets one at random, and each has its turn before one comes back.
+  // The pictures are faces/1.webp, faces/2.webp and so on. Every new poster shows another one, in rounds: a round has each of them once, in a new
+  // random order, and at least three others always come before the same one returns. The browser remembers who was up when the page is loaded again.
   // To add some, put 8.jpg, 9.jpg, ... in there (jpg, jpeg, png or webp, no number left out); a deleted one is skipped. ?face=3 always shows picture 3.
   var FACES = [1, 2, 3, 4, 5, 6, 7].map(function (n) {
     var f = { im: retry(new Image(), 'faces/' + n + '.webp'), miss: 0 };
-    f.im.addEventListener('load', reprint); f.im.addEventListener('error', function () { f.miss++; recast(); }); return f;
-  }), deck = [], dealt = {}, last = null;
+    f.im.addEventListener('load', function () { reprint(); ready(); }); f.im.addEventListener('error', function () { f.miss++; recast(); }); return f;
+  }), turns = null, looking = true, counted = false;
   (function more(n) {                                             // are there more? one number after the other
-    var im = new Image(), kinds = ['jpg', 'png', 'webp', 'jpeg'], next = function () { if (kinds.length) im.src = 'faces/' + n + '.' + kinds.shift(); };
-    im.onload = function () { FACES.push({ im: im, miss: 0 }); if (deck.length) deck.splice(Math.floor(Math.random() * (deck.length + 1)), 0, FACES[n - 1]); recast(); more(n + 1); };
+    var im = new Image(), kinds = ['jpg', 'png', 'webp', 'jpeg'], next = function () { if (kinds.length) im.src = 'faces/' + n + '.' + kinds.shift(); else { counted = true; ready(); } };
+    im.onload = function () { FACES.push({ im: im, miss: 0 }); recast(); more(n + 1); };
     im.onerror = next; next();
   })(FACES.length + 1);
+  // The first poster waits until it is known how many there are and four of them have arrived, so that there is a choice. But not for long
+  function ready(late) { if (looking && (late || counted && FACES.filter(function (f) { return ok(f.im); }).length > 3)) { looking = false; settle(); } }
+  setTimeout(function () { ready(true); }, 4000);
   function gone(f) { return !f || f.miss && !ok(f.im); }          // deleted, or it didn't arrive
-  function pickFace(item) {                                       // the same order keeps its picture for as long as it hangs there
-    var k = item.name + '|' + item.detail, f = FACES[p.get('face') - 1], i, j, c;
-    if (gone(f)) f = dealt[k];
-    while (gone(f)) {
-      if (!deck.length) {
-        deck = FACES.filter(function (o) { return !gone(o); }); if (!deck.length) return FACES[0];
-        for (i = deck.length; i-- > 1;) { j = Math.floor(Math.random() * (i + 1)); c = deck[i]; deck[i] = deck[j]; deck[j] = c; }
-        if (deck[deck.length - 1] === last) deck.unshift(deck.pop());
-      }
-      f = deck.pop();
+  function pickFace() {                                           // past: who was up, the latest last; k: how many of them in this round; at: when the latest came up
+    var f = FACES[p.get('face') - 1], now = Date.now(), all = [], past, round, left, near, far, n, bad, least, i, a; if (!gone(f)) return f;
+    if (!turns) {
+      try { turns = JSON.parse(localStorage.getItem('twilight-faces')); } catch (e) {}
+      if (!turns || !Array.isArray(turns.past)) turns = { past: [].concat(turns && turns.line || []) };      // line: from an earlier version
     }
-    return dealt[k] = last = f;
+    function not(out) { return function (i) { return out.indexOf(i) < 0; }; }
+    FACES.forEach(function (f, i) { if (!gone(f) || FACES.every(gone)) all.push(i + 1); });      // if none of them has arrived, the poster waits for its own
+    past = turns.past; round = turns.k > 0 && now - turns.at < 6 * 36e5 ? past.slice(-turns.k) : [];      // nobody came up for six hours: a new stream starts with a new round
+    left = all.filter(not(round)); if (!left.length) { round = []; left = all; }               // everybody was up: the next round
+    near = Math.min(3, all.length - 1); far = near ? left.filter(not(past.slice(-near))) : []; if (!far.length) far = left;
+    n = mix(far)[0];                                               // anybody who wasn't up just now would do, but the rest of the round is planned, so that it doesn't look like the last one
+    for (least = 100, i = 0; i < 300 && least; i++) { a = past.concat(mix(left)); bad = flaws(a, past.length, near, all.length); if (bad < least) { least = bad; n = a[past.length]; } }
+    turns = { past: past.concat(n).slice(-3 * FACES.length), k: round.length + 1, at: now };
+    try { localStorage.setItem('twilight-faces', JSON.stringify(turns)); } catch (e) {}
+    return FACES[n - 1];
   }
-  function recast() { [poster, under, big].forEach(function (P) { if (P && (gone(P.who) || p.get('face'))) P.who = pickFace(P.item); }); reprint(); }
+  function flaws(a, from, near, size) {                            // 100: somebody is back too soon; 1: on the same place as in the last round, or after the same one as last time
+    var bad = 0, j, was, then;
+    function before(j) { return a.slice(0, j).lastIndexOf(a[j]); }
+    for (j = from; j < a.length; j++) {
+      was = before(j); then = before(j - 1);
+      if (was >= 0) bad += j - was <= near ? 100 : j - was === size ? 1 : 0;
+      if (then >= 0 && a[then + 1] === a[j]) bad++;
+    }
+    return bad;
+  }
+  function mix(a) { for (var i = (a = a.slice()).length, j, c; i > 1;) { j = Math.floor(Math.random() * i--); c = a[i]; a[i] = a[j]; a[j] = c; } return a; }
+  function recast() {                                              // if none of them has arrived, the poster waits for its own
+    if (!FACES.every(gone)) [poster, under, big].forEach(function (P) { if (P && (gone(P.who) || p.get('face'))) P.who = pickFace(); });
+    reprint();
+  }
   // Printed instead of pasted on: it fills the frame, black becomes the brown of the ink, the colours get warmer and the paper shows through
   function printFace(c, b, im) {
     var k = Math.max(b[2] / im.naturalWidth, b[3] / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, x = (b[2] - w) / 2, y = (b[3] - h) * .3;      // if it isn't square, more of the top is kept
@@ -911,9 +933,9 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
   function reprint() { [poster, big, under].concat(loose).forEach(function (P) { if (P) P.base = P.flat = null; }); }
 
   // ---------- A sheet of paper: point (px, py) of the paper is held at (x, y) in the scene ----------
-  function paper(kind, item) {
+  function paper(kind, item, who) {
     var f = document.fonts, face = slab(30); if (f && !f.check(face, item.name)) f.load(face, item.name).then(reprint, reprint);      // letters the page hasn't used yet
-    return { kind: kind, item: item, who: pickFace(item), holes: [], x: 0, y: 0, px: KIND[kind].w / 2, py: KIND[kind].h / 2, s: 1, a: 0, va: 0, z: 0, vz: 0, k: 0, vk: 0, fy: 1, rest: 0, t: 0, o: Math.random() * 6, slack: 1, room: 54 };
+    return { kind: kind, item: item, who: who || pickFace(), holes: [], x: 0, y: 0, px: KIND[kind].w / 2, py: KIND[kind].h / 2, s: 1, a: 0, va: 0, z: 0, vz: 0, k: 0, vk: 0, fy: 1, rest: 0, t: 0, o: Math.random() * 6, slack: 1, room: 54 };
   }
   function spot(P, u, v) {                                        // where a point of the paper is in the scene
     var dx = (u - P.px) * P.s, dy = (v - P.py) * P.s * P.fy, c = Math.cos(P.a), s = Math.sin(P.a);
@@ -1279,15 +1301,15 @@ body.wide #qlist li { min-width: 0; } body.wide #qlist li.empty { grid-area: 1 /
     ]);
   }
   function jump(e) {                                              // off the wall and up close; an order that wasn't hanging comes out of nowhere
-    var K = KIND.big, B = big = paper('big', e), up = poster && poster.item.name === e.name, P = up ? poster : { x: PS.x, y: PS.y, px: HK.w / 2, py: HK.pin, s: PS.s, a: PS.a, fy: 1 }, o = spot(P, HK.w / 2, HK.h / 2);
-    B.from = { x: o.x, y: o.y, s: up ? PS.s / BG.s : .2, fy: up ? HK.h / K.h : 1, a: up ? 0 : -.5 }; B.fly = 0; B.slack = 1.6; B.s = .01; B.rest = BG.a; if (up) B.who = P.who; delete dealt[e.name + '|' + e.detail];      // the same picture; the next poster of this order gets a new one
+    var K = KIND.big, up = poster && poster.item.name === e.name, B = big = paper('big', e, up && poster.who), P = up ? poster : { x: PS.x, y: PS.y, px: HK.w / 2, py: HK.pin, s: PS.s, a: PS.a, fy: 1 }, o = spot(P, HK.w / 2, HK.h / 2);
+    B.from = { x: o.x, y: o.y, s: up ? PS.s / BG.s : .2, fy: up ? HK.h / K.h : 1, a: up ? 0 : -.5 }; B.fly = 0; B.slack = 1.6; B.s = .01; B.rest = BG.a;
     if (!up) return;
     if (P.tape && !CALM) { var t = spot(P, HK.tape[0], HK.tape[1]); bits.push({ x: t.x, y: t.y, vx: -260, vy: -190, a: HK.tape[2], va: -5, t: 0, life: 1, tape: HK.tape[3] * PS.s }); }
     poster = null;
   }
   function finish() { act = null; if (jdQueue.length) return nextJustDone(); jdBusy = false; held = null; settle(); }
   function settle() {                                             // the poster follows the 🟨 in the sheet
-    if (act || jdBusy) return;
+    if (act || jdBusy || looking) return;
     if (poster ? playing.some(function (e) { return same(e, poster.item); }) : !playing.length) return;
     var d = poster ? .55 : .02; if (poster) letGo(poster); if (!playing.length) $('justdone').textContent = '';
     play([[d, function () { if (playing[0]) hang(playing[0]); }], [d + .4, function () { if (poster) tape(poster); }], [d + 1.2, finish]]);
